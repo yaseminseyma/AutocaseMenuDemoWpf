@@ -1,0 +1,315 @@
+<Window x:Class="AutocaseMenuDemoWpf.NewCustomer"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="New Customer"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="858" Height="560"
+        MinWidth="688" MinHeight="495"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- All pixel values in this file are WPF logical units (96 DPI). This machine runs at 125% display
+         scaling, so a properly Per-Monitor-V2-aware window renders 1.25x larger in physical screen pixels
+         than these numbers: every value here is the reference screenshot's measured physical-pixel value
+         divided by 1.25, so the rendered window matches the reference's actual on-screen footprint. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- same two-diagonal-line Path technique as NewProject's DarkCloseButtonStyle -->
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to NewProject's DialogTextBoxStyle -->
+        <Style x:Key="DialogTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to OpenProject's DialogComboBoxStyle; ToggleButton+Popup with the popup part
+             named exactly "Popup" (not "PART_Popup") since that's what ComboBox.OnApplyTemplate looks up -->
+        <Style x:Key="DialogComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}"
+                                        Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                        IsHitTestVisible="False"/>
+                                    <TextBlock Grid.Column="1" Text="&#9660;" FontSize="9" Foreground="#666666"
+                                        VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="ToggleButton" Background="Transparent" BorderThickness="0"
+                                IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                AllowsTransparency="True" Focusable="False" PopupAnimation="Slide"
+                                Width="{TemplateBinding ActualWidth}">
+                                <Border Background="White" BorderBrush="#BBBBBB" BorderThickness="1">
+                                    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <!-- County/State starts disabled until a Country is picked; dim it so that's visible -->
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- real button.png/buttonhover.png background, identical to NewProject's CancelButtonStyle; reused
+             for both Cancel and Save since the reference shows both as the same always-active blue button -->
+        <Style x:Key="CancelButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- shared FieldLabelStyle so every label in both form sections stays visually identical -->
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- thin, no-arrow scrollbar for the Country dropdown's popup list; only a slim rounded thumb
+             over a transparent track, matching the reference's minimal scrollbar look -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#B5B5B5" CornerRadius="2" Width="4" HorizontalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="New Customer" Foreground="White" FontSize="16" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="19,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" x:Name="ContentHost" MaxWidth="850" MaxHeight="480" Margin="32,10,32,20">
+                <!-- deliberately left Stretch (default): shrinks proportionally down to MinWidth/MinHeight
+                     while MaxWidth/MaxHeight caps growth and WPF auto-centers past the cap -->
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="48"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <!-- Row0 (company/address fields) sits flush above Row1 (the Contact tab, fixed at the
+                     reference's measured 48-tall tab-flap height); Row2 (contact-person fields) follows with
+                     its own top margin; the "*" row absorbs leftover height so the button row stays pinned
+                     near the bottom as the window resizes -->
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*" MinWidth="140"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="134"/>
+                        <ColumnDefinition Width="*" MinWidth="140"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Company Name" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="Address Line 1" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="0" Grid.Column="4" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Telephone" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="1" Grid.Column="3" Text="Address Line 2" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="1" Grid.Column="4" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Email" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="Post Code/Zip" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="2" Grid.Column="4" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Website" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="3" Grid.Column="3" Text="Country" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <ComboBox x:Name="CountryComboBox" Grid.Row="3" Grid.Column="4" Style="{StaticResource DialogComboBoxStyle}"
+                        Height="27" Margin="0,0,0,13" FontSize="12" SelectionChanged="CountryComboBox_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="VAT No." Style="{StaticResource FieldLabelStyle}"/>
+                    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27"/>
+                    <TextBlock Grid.Row="4" Grid.Column="3" Text="County/State" Style="{StaticResource FieldLabelStyle}"/>
+                    <ComboBox x:Name="CountyStateComboBox" Grid.Row="4" Grid.Column="4" Style="{StaticResource DialogComboBoxStyle}"
+                        Height="27" IsEnabled="False"/>
+                </Grid>
+
+                <!-- "Contact" tab-flap: a 3-sided (no bottom) border box sitting on top of a full-width
+                     underline, matching the reference's single-tab TabControl header look -->
+                <Grid Grid.Row="1" SnapsToDevicePixels="True" UseLayoutRounding="True">
+                    <Border BorderBrush="#999999" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Height="1"/>
+                    <Border BorderBrush="#999999" BorderThickness="1,1,1,0" Width="144"
+                        HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="#E8E8E6">
+                        <TextBlock Text="Contact" FontSize="17" FontWeight="Normal" Foreground="#1C1F24"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,21,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*" MinWidth="140"/>
+                        <ColumnDefinition Width="38"/>
+                        <ColumnDefinition Width="134"/>
+                        <ColumnDefinition Width="*" MinWidth="140"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Contact Name" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="Email" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="0" Grid.Column="4" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Surname" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+                    <TextBlock Grid.Row="1" Grid.Column="3" Text="Work Phone" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,13"/>
+                    <TextBox Grid.Row="1" Grid.Column="4" Style="{StaticResource DialogTextBoxStyle}" Height="27" Margin="0,0,0,13"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Contact Position" Style="{StaticResource FieldLabelStyle}"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Height="27"/>
+                </Grid>
+
+                <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                    <Button Content="Cancel" Style="{StaticResource CancelButtonStyle}"
+                        Width="162" Height="39" Click="Cancel_Click"/>
+                    <Button Content="Save" Style="{StaticResource CancelButtonStyle}"
+                        Width="162" Height="39" Margin="28,0,0,0" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

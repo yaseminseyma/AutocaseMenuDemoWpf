@@ -1,0 +1,170 @@
+<Window x:Class="AutocaseMenuDemoWpf.FindCustomer"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Find Customer"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="858" Height="495"
+        MinWidth="688" MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- All pixel values in this file are WPF logical units (96 DPI). This machine runs at 125% display
+         scaling, so a properly Per-Monitor-V2-aware window renders 1.25x larger in physical screen pixels
+         than these numbers: every value here is the reference screenshot's measured physical-pixel value
+         divided by 1.25, so the rendered window matches the reference's actual on-screen footprint. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- same two-diagonal-line Path technique as OpenProject's DarkCloseButtonStyle -->
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to OpenProject's DialogTextBoxStyle -->
+        <Style x:Key="DialogTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- real button.png/buttonhover.png background, identical to OpenProject's CancelButtonStyle -->
+        <Style x:Key="CancelButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- starts disabled/gray until a row is selected in the list, identical to OpenProject's
+             DeleteSelectButtonStyle; no concrete list data is wired up in this static demo -->
+        <Style x:Key="DeleteViewButtonStyle" TargetType="Button">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/disablebutton.png"/>
+                                <Setter Property="Foreground" Value="#6E6E6E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="Find Customer" Foreground="White" FontSize="16" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="19,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="24,10,24,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Search:" FontSize="17" Foreground="#1C1F24"
+                        HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" Style="{StaticResource DialogTextBoxStyle}" Width="253" Height="26"
+                        HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- static placeholder for the customer list: no ListView/data source wired up, this is a
+                     purely visual demo matching the reference's empty list area -->
+                <Border Grid.Row="1" Background="White" BorderBrush="#BBBBBB" BorderThickness="1"/>
+
+                <Grid Grid.Row="2" Margin="0,28,0,0">
+                    <Button Content="Cancel" Style="{StaticResource CancelButtonStyle}"
+                        Width="162" Height="39" HorizontalAlignment="Left" Click="Cancel_Click"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="DeleteButton" Content="Delete" Style="{StaticResource DeleteViewButtonStyle}"
+                            Width="162" Height="39" Click="Delete_Click"/>
+                        <Button x:Name="ViewButton" Content="View" Style="{StaticResource DeleteViewButtonStyle}"
+                            Width="162" Height="39" Margin="13,0,0,0" Click="View_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

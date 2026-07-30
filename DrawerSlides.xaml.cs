@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace AutocaseMenuDemoWpf;
+
+// Opened from AddDrawer's "Runner" Select button (see RunnerButton_Click in AddDrawer.xaml.cs).
+public partial class DrawerSlides : Window
+{
+    private readonly List<DrawerSlideRow> _allRows;
+
+    public DrawerSlides()
+    {
+        InitializeComponent();
+        NativeMethods.ApplyRoundedCorners(this);
+        NativeMethods.FixMaximizedBounds(this);
+
+        _allRows = DrawerSlideLibraryData.GetAllRows();
+        DrawerSlideDataGrid.ItemsSource = _allRows;
+    }
+
+    public DrawerSlideRow? SelectedDrawerSlide { get; private set; }
+
+    private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // DragMove() requires the left mouse button to still be pressed when it is called.
+            // In edge cases (e.g. rapid/double clicks) the button may already be released by
+            // the time this handler runs, which throws. Ignore and let the click be a no-op.
+        }
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+        Close();
+    }
+
+    private void DrawerSlideDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        SelectButton.IsEnabled = DrawerSlideDataGrid.SelectedItem != null;
+    }
+
+    private void ApplyFilters()
+    {
+        // ComboBoxItem's IsSelected="True" fires SelectionChanged synchronously during
+        // InitializeComponent(), before DrawerSlideDataGrid (declared later in the XAML) is assigned yet.
+        if (DrawerSlideDataGrid == null)
+        {
+            return;
+        }
+
+        var library = (LibraryComboBox.SelectedItem as ComboBoxItem)?.Content as string;
+        var supplier = (SupplierComboBox.SelectedItem as ComboBoxItem)?.Content as string;
+
+        IEnumerable<DrawerSlideRow> rows = _allRows;
+        if (!string.IsNullOrEmpty(library) && library != "All")
+        {
+            rows = rows.Where(r => r.Library == library);
+        }
+        if (!string.IsNullOrEmpty(supplier) && supplier != "All")
+        {
+            rows = rows.Where(r => r.Supplier == supplier);
+        }
+
+        DrawerSlideDataGrid.ItemsSource = rows.ToList();
+    }
+
+    private void LibraryComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ApplyFilters();
+    }
+
+    private void SupplierComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ApplyFilters();
+    }
+
+    private void Select_Click(object sender, RoutedEventArgs e)
+    {
+        SelectedDrawerSlide = (DrawerSlideRow)DrawerSlideDataGrid.SelectedItem;
+        DialogResult = true;
+        Close();
+    }
+}

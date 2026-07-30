@@ -1,0 +1,243 @@
+<Window x:Class="AutocaseMenuDemoWpf.AddDrawer"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Add Drawer"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="NoResize"
+        Background="Transparent"
+        Width="484" Height="388"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- Opens from Drawers placement mode's confirm (check) button once both reference surfaces are
+         picked - see DrawersConfirm_Click in ProjectWorkspace.xaml.cs. Chrome copied verbatim from the
+         other dialogs. The three Select material/runner pickers aren't wired to anything yet - no
+         reference screens for what opens from them have been shown, so they're left as plain enabled
+         buttons for now (matching the "build only what's shown" rule); Create starts disabled and has
+         nothing to enable it yet either, matching the reference's own grayed-out initial state. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DialogTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- enabled blue gradient pill (Assets/button.png), reused as-is from other dialogs' action buttons -->
+        <Style x:Key="SelectMaterialButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- starts on disablebutton.png (IsEnabled=False), identical to other dialogs' DisabledCapableButtonStyle -->
+        <Style x:Key="DisabledCapableButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/disablebutton.png"/>
+                                <Setter Property="Foreground" Value="#6E6E6E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- "Handle" checkbox: fills solid blue with a white checkmark when checked, matching the
+             reference (same look as other dialogs' checked-state material checkboxes) -->
+        <Style x:Key="HandleCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" Width="18" Height="18" CornerRadius="3" SnapsToDevicePixels="True"
+                            Background="White" BorderBrush="#9A9A9A" BorderThickness="1">
+                            <Path x:Name="CheckMark" Data="M2,9 L7,13.5 L16,3.5" Stroke="White" StrokeThickness="2"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                SnapsToDevicePixels="True" Visibility="Collapsed"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2E9BE6"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2E9BE6"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="Add Drawer" Foreground="White" FontFamily="Segoe UI" FontSize="16" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="19,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="26,16,26,14" TextElement.FontFamily="Segoe UI">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="1"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="1"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="190"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Side Panels Material" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" x:Name="SidePanelsMaterialButton" Content="--Select--"
+                        Style="{StaticResource SelectMaterialButtonStyle}" Height="34" Click="SidePanelsMaterialButton_Click"/>
+                </Grid>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="190"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Bottom Panel Material" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" x:Name="BottomPanelMaterialButton" Content="--Select--"
+                        Style="{StaticResource SelectMaterialButtonStyle}" Height="34" Click="BottomPanelMaterialButton_Click"/>
+                </Grid>
+
+                <Border Grid.Row="4" Background="#D0D0D0"/>
+
+                <Grid Grid.Row="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="190"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Runner" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" x:Name="RunnerButton" Content="--Select--"
+                        Style="{StaticResource SelectMaterialButtonStyle}" Height="34" Click="RunnerButton_Click"/>
+                </Grid>
+
+                <Grid Grid.Row="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="190"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Runner Offset From Front" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="2" x:Name="RunnerOffsetTextBox" Style="{StaticResource DialogTextBoxStyle}"
+                        Height="28" Text="0 mm" TextAlignment="Center"/>
+                </Grid>
+
+                <Border Grid.Row="10" Background="#D0D0D0"/>
+
+                <Grid Grid.Row="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="150"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Handle" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox Grid.Column="1" x:Name="HandleCheckBox" Style="{StaticResource HandleCheckBoxStyle}" IsChecked="True"/>
+                    <Button Grid.Column="3" Content="Create" Style="{StaticResource DisabledCapableButtonStyle}" Height="38"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,1415 @@
+<Window x:Class="AutocaseMenuDemoWpf.ProjectWorkspace"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Autocase - 3D Case Design"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="#1A1E25"
+        Width="1550" Height="800"
+        MinWidth="950" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI">
+    <!-- The case-design workspace that opens after "Continue" in NewProject: same ribbon-shell chrome
+         pattern as MainPage.xaml (title bar / tab strip / ribbon-icon row / content), but this screen's
+         ribbon content row is LIGHT (matching the reference screenshots) instead of MainPage's dark
+         ribbon, and the content area is a 3D viewport instead of the Get Started tile grid. The
+         "Materials" panel opens as its own MaterialsDialog window (see Materials_Click) - draggable
+         independently of this window, but modal (ShowDialog()) so it still blocks interaction with this
+         window until Cancel or Continue closes it, exactly like the reference: no close X,
+         Cancel/Continue only, Continue starts disabled. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- Trays/Drawers placement modes' step buttons (Back/Bottom) - flat colored pill, Background/Foreground
+             driven from code-behind per step state (active vs completed), see UpdateTraysStepVisuals/UpdateDrawersStepVisuals. -->
+        <Style x:Key="TraysStepButtonStyle" TargetType="Button">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,0,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ShellCaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Foreground" Value="#C7CCD4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#3A4250"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ShellCloseCaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource ShellCaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#C0392B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- top tab strip (Design / View): dark bar, matches MainPage's RibbonTabButtonStyle pattern -->
+        <Style x:Key="WorkspaceTabButtonStyle" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="WorkspaceTabs"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#C9A876"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="Transparent" Padding="16,5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#464F60"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ribbon icon+label button on the LIGHT ribbon row: dark text/icon, unlike MainPage's white-on-dark -->
+        <Style x:Key="LightRibbonIconButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" Padding="6,4">
+                            <StackPanel>
+                                <ContentPresenter x:Name="IconPresenter" ContentSource="Tag" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{TemplateBinding Content}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                    TextAlignment="Center" TextWrapping="Wrap" MaxWidth="66" Foreground="{TemplateBinding Foreground}"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D6D6D4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- small dropdown-style toggle row used in the Tools group (Mirror Indicator On, etc.) -->
+        <Style x:Key="ToolDropdownButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" Padding="4,2">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentPresenter x:Name="IconPresenter" ContentSource="Tag" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                                <Path Data="M0,0 L4,4 L8,0" Stroke="#555555" StrokeThickness="1.2" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D6D6D4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RibbonGroupDividerStyle" TargetType="Border">
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Background" Value="#B7B7B5"/>
+            <Setter Property="Margin" Value="6,10"/>
+        </Style>
+
+        <Style x:Key="RibbonGroupCaptionStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#6E6E6E"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- right-side vertical viewport tool icon -->
+        <Style x:Key="ViewportToolButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#00000018"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Model tree: small 9x9 expand/collapse toggle button. Background is hardcoded (not
+             TemplateBound) so that TreeRowButtonStyle's selection-highlight logic - which sets/clears the
+             row Button's own Background - never visually affects a nested toggle button. -->
+        <Style x:Key="TreeToggleButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Model tree: whole-row button - clicking anywhere on a row (aside from its nested toggle, which
+             owns its own clicks) selects it, matching the reference's "Design Time: 30 mins" highlighted row.
+             Background defaults to the panel's own dark color (not null/transparent) - WPF's ClearType text
+             rendering needs a known OPAQUE backdrop to render crisply; over a null background it silently
+             falls back to washed-out grayscale antialiasing, making light text on a dark panel nearly invisible. -->
+        <Style x:Key="TreeRowButtonStyle" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="#1B222C"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#26303D"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="94"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- title bar -->
+        <Border Grid.Row="0" Background="#222933" MouseLeftButtonDown="Root_MouseLeftButtonDown">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <Path Data="M0,20 L9,2 L13,9 L18,0 L20,20 Z" Fill="#3EA8E0" Width="18" Height="18" Stretch="Uniform"/>
+                </StackPanel>
+                <TextBlock x:Name="TitleText" Text="Autocase V1.3.1" Foreground="#D7DAE0" FontSize="12"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource ShellCaptionButtonStyle}" Click="Minimize_Click"
+                        AutomationProperties.Name="Minimize">
+                        <Path Data="M0,0 L10,0" Stroke="#C7CCD4" StrokeThickness="1"/>
+                    </Button>
+                    <Button Style="{StaticResource ShellCaptionButtonStyle}" Click="MaximizeRestore_Click"
+                        AutomationProperties.Name="Maximize">
+                        <Path Data="M0,0 L10,0 L10,10 L0,10 Z" Stroke="#C7CCD4" StrokeThickness="1"/>
+                    </Button>
+                    <Button Style="{StaticResource ShellCloseCaptionButtonStyle}" Click="ShellClose_Click"
+                        AutomationProperties.Name="Close">
+                        <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#C7CCD4" StrokeThickness="1"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- tab strip: Internals is a contextual tab that replaces Design while in Internal Design mode
+             (see InternalDesign_Click/FinishInternals_Click), matching the reference where the strip
+             shows only "Internals | View" once inside that mode - never both Design and Internals at
+             once. -->
+        <Border Grid.Row="1" Background="#3B4453">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="DesignTab" Content="Design" IsChecked="True" Style="{StaticResource WorkspaceTabButtonStyle}"/>
+                <RadioButton x:Name="InternalsTab" Content="Internals" Visibility="Collapsed" Style="{StaticResource WorkspaceTabButtonStyle}"/>
+                <RadioButton Content="View" Style="{StaticResource WorkspaceTabButtonStyle}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ribbon icon row: light background, matching the reference (distinct from MainPage's dark ribbon) -->
+        <Border Grid.Row="2" Background="#E8E8E6">
+            <Grid>
+            <StackPanel x:Name="DesignRibbonContent" Orientation="Horizontal" Margin="8,0,0,0">
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Materials" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Materials_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Path Data="M4,20 L13,24 L22,20 L13,16 Z" Fill="#2E86D6"/>
+                                    <Path Data="M4,13 L13,17 L22,13 L13,9 Z" Fill="#3EA8E0"/>
+                                    <Path Data="M4,6 L13,10 L22,6 L13,2 Z" Fill="#8ED0F0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Internal Design" Style="{StaticResource LightRibbonIconButtonStyle}" Click="InternalDesign_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="2" Width="22" Height="22" Stroke="#6E6E6E" StrokeThickness="1.4"/>
+                                    <Path Data="M2,9 L24,9 M9,9 L9,24" Stroke="#6E6E6E" StrokeThickness="1.2"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Update Internals" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Path Data="M22,7 A11,11 0 1 0 23,15" Stroke="#3EA8E0" StrokeThickness="2.4" StrokeStartLineCap="Round"/>
+                                    <Path Data="M22,2 L22,9 L15,9 Z" Fill="#3EA8E0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Change Dimensions" Style="{StaticResource LightRibbonIconButtonStyle}" Click="ChangeDimensions_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Path Data="M2,22 L2,2 L22,2" Stroke="#6E6E6E" StrokeThickness="1.6"/>
+                                    <Path Data="M2,22 L22,22 M22,15 L22,24" Stroke="#3EA8E0" StrokeThickness="1.6"/>
+                                    <Path Data="M6,10 L14,18" Stroke="#3EA8E0" StrokeThickness="1.6" StrokeStartLineCap="Round"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Place" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Place_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="2" Width="18" Height="18" Fill="#3EA8E0"/>
+                                    <Path Data="M2,2 L2,20 L20,20" Stroke="#1C1F24" StrokeThickness="0.6"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Edit" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,19 L3,15 L14,4 L18,8 L7,19 Z" Fill="#3EA8E0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Replace" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Replace_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,7 A9,9 0 0 1 20,7" Stroke="#3EA8E0" StrokeThickness="2" StrokeStartLineCap="Round"/>
+                                    <Path Data="M20,14 A9,9 0 0 1 2,14" Stroke="#3EA8E0" StrokeThickness="2" StrokeStartLineCap="Round"/>
+                                    <Path Data="M20,2 L20,8 L14,8 M2,19 L2,13 L8,13" Stroke="#3EA8E0" StrokeThickness="1.6"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Delete" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,5 L19,5 M8,5 L8,2 L14,2 L14,5" Stroke="#E8703A" StrokeThickness="1.6"/>
+                                    <Path Data="M5,5 L6,20 L16,20 L17,5 Z" Fill="#E8703A"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Mirror" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M11,1 L11,21" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                    <Path Data="M2,4 L9,4 L9,18 L2,18 Z" Fill="#3EA8E0"/>
+                                    <Path Data="M20,4 L13,4 L13,18 L20,18 Z" Fill="#8ED0F0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Hardware" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Measure" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,18 L18,2" Stroke="#F0C24B" StrokeThickness="4"/>
+                                    <Path Data="M5,15 L7,17 M8,12 L10,14 M11,9 L13,11 M14,6 L16,8" Stroke="#1C1F24" StrokeThickness="1"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Check Interference" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Ellipse Canvas.Left="1" Canvas.Top="5" Width="12" Height="12" Stroke="#3EA8E0" StrokeThickness="1.6"/>
+                                    <Ellipse Canvas.Left="9" Canvas.Top="5" Width="12" Height="12" Stroke="#E8703A" StrokeThickness="1.6"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="4,4,0,0">
+                        <Button Content="Mirror Indicator On" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Path Data="M0,8 L8,0" Stroke="#3EA8E0" StrokeThickness="1.6" Width="8" Height="8"/>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Intersection Control Off" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Path Data="M0,4 L8,4" Stroke="#3EA8E0" StrokeThickness="1.6" Width="8" Height="8"/>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Interference Warning Indicator On" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Ellipse Fill="#3EA8E0" Width="8" Height="8"/>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Tools" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="DXF" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M4,2 L14,2 L18,6 L18,20 L4,20 Z" Fill="#EDEDED" Stroke="#8A8A8A" StrokeThickness="0.8"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="PDF" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M4,2 L14,2 L18,6 L18,20 L4,20 Z" Fill="#F0C4C0" Stroke="#C0453A" StrokeThickness="0.8"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="CSV" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M4,2 L14,2 L18,6 L18,20 L4,20 Z" Fill="#C8EAC8" Stroke="#4CAF50" StrokeThickness="0.8"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="STEP" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M4,2 L14,2 L18,6 L18,20 L4,20 Z" Fill="#C8DCF0" Stroke="#3EA8E0" StrokeThickness="0.8"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Bill of Materials" Style="{StaticResource LightRibbonIconButtonStyle}" Click="BillOfMaterials_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,2 L19,2 L19,20 L3,20 Z" Fill="White" Stroke="#8A8A8A" StrokeThickness="0.8"/>
+                                    <Path Data="M5,6 L17,6 M5,10 L17,10 M5,14 L17,14 M5,18 L13,18" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Panel Cut List" Style="{StaticResource LightRibbonIconButtonStyle}" Click="PanelCutList_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="2" Width="18" Height="18" Fill="#3EA8E0"/>
+                                    <Path Data="M2,11 L20,11 M11,2 L11,20" Stroke="White" StrokeThickness="1"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Foam Cut List" Style="{StaticResource LightRibbonIconButtonStyle}" Click="FoamCutList_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="2" Width="18" Height="18" Fill="#E8B84B"/>
+                                    <Path Data="M2,11 L20,11 M11,2 L11,20" Stroke="White" StrokeThickness="1"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Extrusion Cut List" Style="{StaticResource LightRibbonIconButtonStyle}" Click="ExtrusionCutList_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Rectangle Canvas.Left="7" Canvas.Top="1" Width="8" Height="20" Fill="#8ED0F0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Output Folder" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,6 L2,18 L20,18 L20,8 L10,8 L8,6 Z" Fill="#E8B84B" Stroke="#B8891F" StrokeThickness="0.6"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Technical Drawing" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,19 L3,15 L14,4 L18,8 L7,19 Z" Fill="#3EA8E0"/>
+                                    <Path Data="M3,3 L9,3 M3,3 L3,9" Stroke="#6E6E6E" StrokeThickness="1.2"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Outputs" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Save" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Save_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,2 L16,2 L20,6 L20,20 L2,20 Z" Fill="#3EA8E0"/>
+                                    <Rectangle Canvas.Left="5" Canvas.Top="12" Width="12" Height="8" Fill="White"/>
+                                    <Rectangle Canvas.Left="6" Canvas.Top="3" Width="8" Height="6" Fill="White"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Save As" Style="{StaticResource LightRibbonIconButtonStyle}" Click="SaveAs_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,2 L16,2 L20,6 L20,20 L2,20 Z" Fill="#8ED0F0"/>
+                                    <Rectangle Canvas.Left="5" Canvas.Top="12" Width="12" Height="8" Fill="White"/>
+                                    <Rectangle Canvas.Left="6" Canvas.Top="3" Width="8" Height="6" Fill="White"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Exit" Foreground="White" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Exit_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Ellipse Canvas.Left="1" Canvas.Top="1" Width="20" Height="20" Fill="#C0392B"/>
+                                    <Path Data="M6,6 L16,16 M16,6 L6,16" Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Save &amp; Exit" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <Button Content="Report Bug" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click" Margin="0,6,0,0">
+                        <Button.Tag>
+                            <Canvas Width="26" Height="26">
+                                <Ellipse Canvas.Left="7" Canvas.Top="9" Width="14" Height="16" Fill="#E8703A"/>
+                                <Ellipse Canvas.Left="10" Canvas.Top="3" Width="8" Height="8" Fill="#E8703A"/>
+                                <Path Data="M4,10 L8,13 M24,10 L20,13 M4,17 L8,17 M24,17 L20,17 M4,24 L8,21 M24,24 L20,21"
+                                    Stroke="#E8703A" StrokeThickness="1.6"/>
+                            </Canvas>
+                        </Button.Tag>
+                    </Button>
+                    <TextBlock Text="Report" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Internal Design mode's own ribbon content - shown instead of DesignRibbonContent while
+                 InternalsTab is active (see InternalDesign_Click/FinishInternals_Click). -->
+            <StackPanel x:Name="InternalsRibbonContent" Orientation="Horizontal" Margin="8,0,0,0" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Foam" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Foam_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Path Data="M3,10 C3,5 8,2 13,2 C18,2 23,5 23,10 C23,15 18,18 18,22 L8,22 C8,18 3,15 3,10 Z" Fill="#E8B84B"/>
+                                    <Ellipse Canvas.Left="6" Canvas.Top="6" Width="3" Height="3" Fill="#B8891F"/>
+                                    <Ellipse Canvas.Left="14" Canvas.Top="9" Width="3" Height="3" Fill="#B8891F"/>
+                                    <Ellipse Canvas.Left="9" Canvas.Top="13" Width="3" Height="3" Fill="#B8891F"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Place Model" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="26" Height="26">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="20" Height="20" Fill="#3EA8E0"/>
+                                    <Path Data="M3,3 L3,23 L23,23" Stroke="#1C1F24" StrokeThickness="0.6"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <StackPanel Orientation="Vertical" Margin="4,4,0,0">
+                            <Button Content="Partitions" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                                <Button.Tag>
+                                    <Canvas Width="14" Height="14">
+                                        <Rectangle Width="14" Height="14" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                        <Path Data="M0,7 L14,7" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                            <Button Content="Trays" Style="{StaticResource ToolDropdownButtonStyle}" Click="Trays_Click">
+                                <Button.Tag>
+                                    <Canvas Width="14" Height="14">
+                                        <Path Data="M1,5 L13,5 L11,13 L3,13 Z" Stroke="#3EA8E0" StrokeThickness="1"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                            <Button Content="Drawers" Style="{StaticResource ToolDropdownButtonStyle}" Click="Drawers_Click">
+                                <Button.Tag>
+                                    <Canvas Width="14" Height="14">
+                                        <Rectangle Width="14" Height="10" Canvas.Top="2" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                        <Rectangle Canvas.Left="5" Canvas.Top="6" Width="4" Height="2" Fill="#6E6E6E"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                            <Button Content="Rack Strips" Style="{StaticResource ToolDropdownButtonStyle}" Click="RackStrip_Click">
+                                <Button.Tag>
+                                    <Canvas Width="14" Height="14">
+                                        <Rectangle Width="3" Height="14" Fill="#9CA3AD"/>
+                                        <Rectangle Canvas.Left="5" Width="3" Height="14" Fill="#9CA3AD"/>
+                                        <Rectangle Canvas.Left="10" Width="3" Height="14" Fill="#9CA3AD"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="Partitioning" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <Button Content="Mirror" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M11,1 L11,21" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                    <Path Data="M2,4 L9,4 L9,18 L2,18 Z" Fill="#3EA8E0"/>
+                                    <Path Data="M20,4 L13,4 L13,18 L20,18 Z" Fill="#8ED0F0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Edit" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,19 L3,15 L14,4 L18,8 L7,19 Z" Fill="#3EA8E0"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Delete" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M3,5 L19,5 M8,5 L8,2 L14,2 L14,5" Stroke="#E8703A" StrokeThickness="1.6"/>
+                                    <Path Data="M5,5 L6,20 L16,20 L17,5 Z" Fill="#E8703A"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                        <Button Content="Measure" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,18 L18,2" Stroke="#F0C24B" StrokeThickness="4"/>
+                                    <Path Data="M5,15 L7,17 M8,12 L10,14 M11,9 L13,11 M14,6 L16,8" Stroke="#1C1F24" StrokeThickness="1"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Operations" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Vertical" Margin="4,10,0,0">
+                        <Button Content="Internal Measurement On" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Path Data="M0,8 L8,0" Stroke="#3EA8E0" StrokeThickness="1.6" Width="8" Height="8"/>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Tools" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,0">
+                        <StackPanel Orientation="Vertical">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Dividers" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Rectangle Width="20" Height="20" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                            <Path Data="M10,0 L10,20" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="Trays" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Trays_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Path Data="M1,7 L19,7 L16,19 L4,19 Z" Stroke="#3EA8E0" StrokeThickness="1"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="Extrusions" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Rectangle Canvas.Left="7" Canvas.Top="1" Width="6" Height="18" Fill="#E85A5A"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Basic Foams" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Path Data="M2,8 C2,4 6,2 10,2 C14,2 18,4 18,8 C18,12 14,14 14,18 L6,18 C6,14 2,12 2,8 Z" Fill="#E8B84B"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="Drawers" Style="{StaticResource LightRibbonIconButtonStyle}" Click="Drawers_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Rectangle Width="20" Height="14" Canvas.Top="3" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                            <Rectangle Canvas.Left="8" Canvas.Top="8" Width="4" Height="2" Fill="#6E6E6E"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                                <Button Content="Rack Strips" Style="{StaticResource LightRibbonIconButtonStyle}" Click="RackStrip_Click">
+                                    <Button.Tag>
+                                        <Canvas Width="20" Height="20">
+                                            <Rectangle Width="4" Height="20" Fill="#9CA3AD"/>
+                                            <Rectangle Canvas.Left="8" Width="4" Height="20" Fill="#9CA3AD"/>
+                                            <Rectangle Canvas.Left="16" Width="4" Height="20" Fill="#9CA3AD"/>
+                                        </Canvas>
+                                    </Button.Tag>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Margin="6,0,0,0">
+                            <Button Content="Models" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                                <Button.Tag>
+                                    <Canvas Width="20" Height="20">
+                                        <Path Data="M10,1 L18,5 L18,15 L10,19 L2,15 L2,5 Z" Stroke="#6E6E6E" StrokeThickness="1"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                            <Button Content="Hardware" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click">
+                                <Button.Tag>
+                                    <Canvas Width="20" Height="20">
+                                        <Path Data="M2,1 L14,1 L18,5 L18,19 L2,19 Z" Fill="#9CA3AD"/>
+                                    </Canvas>
+                                </Button.Tag>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="4,0,0,0">
+                        <Button Content="Default" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click">
+                            <Button.Tag>
+                                <Ellipse Fill="#9CA3AD" Width="8" Height="8"/>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Filter" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,10,0,0">
+                        <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                            <Button Content="Create Work Plane Group" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click"/>
+                            <Button Content="Delete Work Plane Group" Style="{StaticResource ToolDropdownButtonStyle}" Click="StubRibbon_Click"/>
+                        </StackPanel>
+                        <Button Content="Offset from Plane" Style="{StaticResource LightRibbonIconButtonStyle}" Click="StubRibbon_Click" Margin="6,0,0,0">
+                            <Button.Tag>
+                                <Canvas Width="22" Height="22">
+                                    <Path Data="M2,15 L20,15 M2,15 L2,7 L20,7 L20,15" Stroke="#3EA8E0" StrokeThickness="1.4"/>
+                                    <Path Data="M11,2 L11,7" Stroke="#3EA8E0" StrokeThickness="1.4" StrokeStartLineCap="Round"/>
+                                </Canvas>
+                            </Button.Tag>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="Work Plane" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+                <Border Style="{StaticResource RibbonGroupDividerStyle}"/>
+
+                <StackPanel VerticalAlignment="Stretch">
+                    <Button Content="Finish Internals" Style="{StaticResource LightRibbonIconButtonStyle}" Click="FinishInternals_Click" Margin="0,6,0,0">
+                        <Button.Tag>
+                            <Canvas Width="26" Height="26">
+                                <Ellipse Width="22" Height="22" Canvas.Left="2" Canvas.Top="2" Fill="#4CAF50"/>
+                                <Path Data="M7,13 L11,17 L19,8" Stroke="White" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Canvas>
+                        </Button.Tag>
+                    </Button>
+                    <TextBlock Text="Exit" Style="{StaticResource RibbonGroupCaptionStyle}" Margin="0,4,0,4"/>
+                </StackPanel>
+            </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- viewport + status bar (the Materials picker is its own MaterialsDialog window, not an overlay here) -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="24"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="ModelPanelColumn" Width="300"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Model tree panel: the case's structure (dimensions, weight/cost figures, Panels/
+                     Extrusions/Hardware sub-trees). Fixed/static content, not computed from a live CAD
+                     engine - matches the reference values for project "a" exactly. Only Internal / External
+                     (with/without Protrusions) / Panels start expanded since those are the only subtrees the
+                     reference screenshot shows the contents of; Lid Panels / Base Panels / Extrusions /
+                     Hardware stay collapsed ("+", non-interactive) since expanding them isn't shown yet. -->
+                <Border x:Name="ModelPanelBorder" Grid.Column="0" Background="#1B222C" BorderBrush="Black" BorderThickness="0,0,1,0">
+                    <DockPanel LastChildFill="True">
+                        <Border DockPanel.Dock="Top" Background="#151B23" Height="22">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Path Data="M2,2 A5,5 0 1 1 1.99,2 M9.5,9.5 L13,13" Stroke="#8A93A0" StrokeThickness="1.2" Margin="0,0,12,0"/>
+                                <Path Data="M0,1 L13,1 M0,6 L13,6 M0,11 L13,11" Stroke="#8A93A0" StrokeThickness="1.2"/>
+                            </StackPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Top" Background="#232B36" BorderBrush="Black" BorderThickness="0,0,0,1" Height="26">
+                            <Grid Margin="10,0,8,0">
+                                <TextBlock Text="Model" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+                                <Button AutomationProperties.AutomationId="ModelPanelClose" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Cursor="Hand" Click="ModelPanelClose_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent">
+                                                <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="#8A93A0" StrokeThickness="1.2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#1B222C">
+                            <StackPanel x:Name="TreeRootPanel" Margin="0,4,0,10">
+                                <!-- "a" (root) -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="6,0,0,0">
+                                        <Border Width="9" Height="9" Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1" VerticalAlignment="Center">
+                                            <Path Data="M1.5,4.5 L7.5,4.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Border>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                        </Canvas>
+                                        <TextBlock Text="a" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Internal -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Button x:Name="InternalToggleButton" AutomationProperties.AutomationId="InternalToggle" Style="{StaticResource TreeToggleButtonStyle}" Click="InternalToggle_Click">
+                                            <Path x:Name="InternalToggleIcon" Data="M1.5,4.5 L7.5,4.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Button>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                        </Canvas>
+                                        <TextBlock Text="Internal" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel x:Name="InternalChildren">
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Path Data="M2,5 L7,2 L12,5 L12,11 L7,14 L2,11 Z" Stroke="#8A93A0" StrokeThickness="1" Fill="#2A323D"/>
+                                                <Path Data="M2,5 L7,8 L12,5 M7,8 L7,14" Stroke="#8A93A0" StrokeThickness="0.8"/>
+                                            </Canvas>
+                                            <TextBlock Text="W1135 D444 H629.8 mm" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- External (with Protrusions) -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Button x:Name="ExternalWithToggleButton" AutomationProperties.AutomationId="ExternalWithToggle" Style="{StaticResource TreeToggleButtonStyle}" Click="ExternalWithToggle_Click">
+                                            <Path x:Name="ExternalWithToggleIcon" Data="M1.5,4.5 L7.5,4.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Button>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                        </Canvas>
+                                        <TextBlock Text="External (with Protrusions)" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel x:Name="ExternalWithChildren">
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Path Data="M2,5 L7,2 L12,5 L12,11 L7,14 L2,11 Z" Stroke="#8A93A0" StrokeThickness="1" Fill="#2A323D"/>
+                                                <Path Data="M2,5 L7,8 L12,5 M7,8 L7,14" Stroke="#8A93A0" StrokeThickness="0.8"/>
+                                            </Canvas>
+                                            <TextBlock Text="W1158.4 D475.3 H651.8 mm" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- External (without Protrusions) -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Button x:Name="ExternalWithoutToggleButton" AutomationProperties.AutomationId="ExternalWithoutToggle" Style="{StaticResource TreeToggleButtonStyle}" Click="ExternalWithoutToggle_Click">
+                                            <Path x:Name="ExternalWithoutToggleIcon" Data="M1.5,4.5 L7.5,4.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Button>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                        </Canvas>
+                                        <TextBlock Text="External (without Protrusions)" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel x:Name="ExternalWithoutChildren">
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Path Data="M2,5 L7,2 L12,5 L12,11 L7,14 L2,11 Z" Stroke="#8A93A0" StrokeThickness="1" Fill="#2A323D"/>
+                                                <Path Data="M2,5 L7,8 L12,5 M7,8 L7,14" Stroke="#8A93A0" StrokeThickness="0.8"/>
+                                            </Canvas>
+                                            <TextBlock Text="W1154 D463 H648.8 mm" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- Weight / Design Time / Cost / Design Charge / Setup Charges / Total Price -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock Text="Weight: 30.33 kg" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DesignTimeRow" Style="{StaticResource TreeRowButtonStyle}" Background="#2A5D8A" Click="TreeRow_Click"
+                                    PreviewMouseLeftButtonDown="DesignTimeRow_PreviewMouseLeftButtonDown">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock x:Name="DesignTimeText" Text="Design Time: 30 mins" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock Text="Cost: 210.85 GBP" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock Text="Design Charge: 20 GBP" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock Text="Setup Charges: 18 GBP" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="White"/>
+                                            <Rectangle Canvas.Left="6" Canvas.Top="6.5" Width="2" Height="5" Fill="White"/>
+                                        </Canvas>
+                                        <TextBlock Text="Total Price: 248.85 GBP" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Panels -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Button x:Name="PanelsToggleButton" AutomationProperties.AutomationId="PanelsToggle" Style="{StaticResource TreeToggleButtonStyle}" Click="PanelsToggle_Click">
+                                            <Path x:Name="PanelsToggleIcon" Data="M1.5,4.5 L7.5,4.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Button>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                            <Path Data="M3,7 L6,10 L11,4" Stroke="White" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                        <TextBlock Text="Panels" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel x:Name="PanelsChildren">
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click"
+                                        PreviewMouseLeftButtonDown="PanelTypeRow_PreviewMouseLeftButtonDown">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Polygon Points="7,0.5 13,4.2 13,10.3 7,13.5 1,10.3 1,4.2" Fill="#3EA8E0"/>
+                                                <Polygon Points="7,0.5 13,4.2 7,7.2 1,4.2" Fill="#8ED0F0"/>
+                                            </Canvas>
+                                            <TextBlock Text="Panel Type: M847111" Foreground="#D7DAE0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                                <Ellipse Canvas.Left="3" Canvas.Top="3" Width="2.4" Height="2.4" Fill="White"/>
+                                                <Polygon Points="2,11 5.5,6.5 8,9.3 10,7 12,11" Fill="White"/>
+                                            </Canvas>
+                                            <TextBlock Text="Material: Hexaboard" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                                <Path Data="M7,2.5 C10,2.5 12,4.7 12,7.2 C12,8.6 11,9.3 9.8,9.3 L8.6,9.3 C8.1,9.3 7.8,9.7 8.1,10.1 C8.4,10.6 8,11.3 7.2,11.3 C4.2,11.3 2,9.2 2,6.8 C2,4.4 4.2,2.5 7,2.5 Z" Fill="White"/>
+                                                <Ellipse Canvas.Left="4" Canvas.Top="4.6" Width="1.5" Height="1.5" Fill="#3EA8E0"/>
+                                                <Ellipse Canvas.Left="6.4" Canvas.Top="4" Width="1.5" Height="1.5" Fill="#3EA8E0"/>
+                                                <Ellipse Canvas.Left="8.5" Canvas.Top="5.6" Width="1.5" Height="1.5" Fill="#3EA8E0"/>
+                                                <Ellipse Canvas.Left="4.4" Canvas.Top="7.6" Width="1.5" Height="1.5" Fill="#3EA8E0"/>
+                                            </Canvas>
+                                            <TextBlock Text="Finish: Black" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="Transparent"/>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Rectangle Width="14" Height="14" Fill="#3EA8E0" RadiusX="2" RadiusY="2"/>
+                                                <Rectangle Canvas.Left="2" Canvas.Top="5" Width="10" Height="4" Fill="White"/>
+                                                <Path Data="M4,5 L4,7 M6,5 L6,6.4 M8,5 L8,7 M10,5 L10,6.4" Stroke="#3EA8E0" StrokeThickness="0.8"/>
+                                            </Canvas>
+                                            <TextBlock Text="Thickness(mm): 9.5" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Border Width="9" Height="9" Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1" VerticalAlignment="Center">
+                                                <Path Data="M1.5,4.5 L7.5,4.5 M4.5,1.5 L4.5,7.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                            </Border>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                            </Canvas>
+                                            <TextBlock Text="Lid Panels" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                        <StackPanel Orientation="Horizontal" Height="20" Margin="46,0,0,0">
+                                            <Border Width="9" Height="9" Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1" VerticalAlignment="Center">
+                                                <Path Data="M1.5,4.5 L7.5,4.5 M4.5,1.5 L4.5,7.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                            </Border>
+                                            <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                                <Path Data="M1,3 L5,3 L6,4.5 L13,4.5 L13,11 L1,11 Z" Fill="#3EA8E0"/>
+                                            </Canvas>
+                                            <TextBlock Text="Base Panels" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- Extrusions (collapsed - contents not shown in any reference screenshot yet) -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Border Width="9" Height="9" Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1" VerticalAlignment="Center">
+                                            <Path Data="M1.5,4.5 L7.5,4.5 M4.5,1.5 L4.5,7.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Border>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Rectangle Canvas.Left="5" Canvas.Top="1" Width="4" Height="12" Fill="#E85A5A"/>
+                                        </Canvas>
+                                        <TextBlock Text="Extrusions" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Hardware (collapsed - contents not shown in any reference screenshot yet) -->
+                                <Button Style="{StaticResource TreeRowButtonStyle}" Click="TreeRow_Click">
+                                    <StackPanel Orientation="Horizontal" Height="20" Margin="26,0,0,0">
+                                        <Border Width="9" Height="9" Background="#1B222C" BorderBrush="#6E7684" BorderThickness="1" VerticalAlignment="Center">
+                                            <Path Data="M1.5,4.5 L7.5,4.5 M4.5,1.5 L4.5,7.5" Stroke="#C7CCD4" StrokeThickness="1"/>
+                                        </Border>
+                                        <Canvas Width="14" Height="14" Margin="5,0,4,0">
+                                            <Path Data="M2,1 L9,1 L12,4 L12,13 L2,13 Z" Fill="#9CA3AD"/>
+                                        </Canvas>
+                                        <TextBlock Text="Hardware" Foreground="#D7DAE0" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+            <Grid Grid.Column="1" Background="#D4D4D2" MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid.Effect>
+                    <DropShadowEffect Opacity="0" ShadowDepth="0"/>
+                </Grid.Effect>
+                <!-- static-geometry, code-driven case illustration (no live 3D rendering in this
+                     recreation). This clone has no independent "Change Dimensions" flow - see
+                     PanelCutList.xaml.cs - so every project shares the same real case proportions
+                     (CaseWidth=1135, CaseDepth=444, LidHeight+BaseHeight=621.8). RenderViewport (in
+                     ProjectWorkspace.xaml.cs) draws this Canvas from scratch every time: either the default
+                     3/4 isometric view, or one of the 6 flat orthographic views reachable via the nav cube
+                     (see NavCube*_Click), always painting faces from the project's actual selected Panel
+                     swatch and only showing lid-seam/perimeter trim when a Lid Extrusion is selected and
+                     corner-post/perimeter trim when an Angle Extrusion is selected. Deliberately has no
+                     handle or corner-lock graphic: those are Hardware, placed later via
+                     Place_Click/SelectHardware, not part of the initial Materials-driven build. -->
+                <Canvas x:Name="DesignViewportCanvas" Width="362" Height="373" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <!-- Hardware placement mode: after picking a hardware item from Place/SelectHardware,
+                     9 snap-point markers (corners, edge midpoints, center) appear over the currently
+                     shown face, populated by RenderPlacementMarkers/EnterHardwarePlacementMode in
+                     ProjectWorkspace.xaml.cs. Picking a marker enables the confirm (check) button;
+                     confirming appends the hardware to the BOM the same way Place_Click always has,
+                     cancelling (the X) backs out without changing anything. -->
+                <Canvas x:Name="PlacementMarkersCanvas" Width="362" Height="373" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+
+                <Border x:Name="PlacementConfirmToolbar" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Margin="-260,0,0,0" CornerRadius="14" Background="#5A6270" Width="70" Height="28">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="PlacementConfirmButton" Grid.Column="0" Click="PlacementConfirm_Click" IsEnabled="False"
+                            Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Confirm Placement">
+                            <Path x:Name="PlacementConfirmCheckPath" Data="M2,7 L6,11 L14,2" Stroke="#4CAF50" StrokeThickness="2"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.4"/>
+                        </Button>
+                        <Button Grid.Column="1" Click="PlacementCancel_Click"
+                            Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Cancel Placement">
+                            <Path Data="M2,2 L14,14 M14,2 L2,14" Stroke="#E8503A" StrokeThickness="2"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Step 2, entered once a snap point is confirmed above (see PlacementConfirm_Click /
+                     EnterDetailedPositioningMode / RenderDetailedPositioning in ProjectWorkspace.xaml.cs):
+                     horizontal distance-from-edge presets across the top, the same vertical presets down
+                     the left edge, and a green ghost preview of the hardware (with a rotate control and
+                     its own confirm/cancel) positioned by whichever presets are currently picked. -->
+                <StackPanel x:Name="PositioningHorizontalPresets" Visibility="Collapsed" Orientation="Horizontal"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0"/>
+
+                <StackPanel x:Name="PositioningVerticalPanel" Visibility="Collapsed" Orientation="Vertical"
+                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <TextBlock Text="Hardware Preset" FontSize="10" FontWeight="Bold" Foreground="#5A5A5A" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="PositioningVerticalPresets" Orientation="Vertical"/>
+                </StackPanel>
+
+                <Canvas x:Name="PositioningGhostCanvas" Width="362" Height="373" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+
+                <!-- Replace mode: entered from the "Replace" ribbon button. Clicking any already-placed
+                     hardware icon (see RenderPlacedHardware/PlacedHardware_Click in
+                     ProjectWorkspace.xaml.cs) selects it (highlighted blue) and enables the check button;
+                     confirming opens the same hardware library, retitled "Replace Library", and whatever
+                     is picked there replaces the originally selected item in place (same position/
+                     rotation, same BOM row, just a different SKU/description/icon). -->
+                <StackPanel x:Name="ReplaceSelectToolbar" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Margin="-330,-20,0,0" Orientation="Vertical">
+                    <Border Background="#5A6270" CornerRadius="12" Padding="10,4" Margin="0,0,0,4">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Select" Foreground="White" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Path Data="M0,0 L8,0 L4,5 Z" Fill="White" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="14" Background="#5A6270" Width="70" Height="28">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="ReplaceConfirmButton" Grid.Column="0" Click="ReplaceConfirm_Click" IsEnabled="False"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Confirm Replace">
+                                <Path x:Name="ReplaceConfirmCheckPath" Data="M2,7 L6,11 L14,2" Stroke="#4CAF50" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.4"/>
+                            </Button>
+                            <Button Grid.Column="1" Click="ReplaceCancel_Click"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Cancel Replace">
+                                <Path Data="M2,2 L14,14 M14,2 L2,14" Stroke="#E8503A" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Internal Design mode's own viewport illustration: the same real case shape/proportions
+                     and nav-cube-driven 6-face navigation as DesignViewportCanvas (see RenderInternalsViewport
+                     in ProjectWorkspace.xaml.cs, called alongside RenderViewport wherever _viewportView
+                     changes), styled differently to match the reference: semi-transparent faces (so the
+                     case reads as see-through from outside/at an angle) and a silver metallic seam line
+                     (no corner caps/frame - just the trim) instead of DesignViewportCanvas's opaque framed
+                     panel look. Dimension callouts (Lid Height/Base Height/Width/Height/Depth) only make
+                     sense for the 3/4 isometric view (a flat single-face view doesn't show all 3 axes), so
+                     they're hidden for the 6 flat views. Toggled with DesignViewportCanvas by
+                     InternalDesign_Click/FinishInternals_Click - only one of the two is ever visible at once. -->
+                <Canvas x:Name="InternalsViewportOverlay" Width="362" Height="373" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Canvas x:Name="InternalsCaseCanvas" Width="362" Height="373"/>
+
+                    <Canvas x:Name="InternalsDimensionCallouts" Width="362" Height="373">
+                        <Path Data="M-15.1,65.1 L-15.1,143.8" Stroke="#1C3A5E" StrokeThickness="1"/>
+                        <TextBlock Text="Lid Height: 314,9" FontSize="11" Foreground="#1C3A5E" Canvas.Left="-85" Canvas.Top="98">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="-60"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Path Data="M-15.1,143.8 L-15.1,220.5" Stroke="#1C3A5E" StrokeThickness="1"/>
+                        <TextBlock Text="Base Height: 306,9" FontSize="11" Foreground="#1C3A5E" Canvas.Left="-91" Canvas.Top="192">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="-60"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Path Data="M-5,45.1 L91,-10.4" Stroke="#1C3A5E" StrokeThickness="1"/>
+                        <TextBlock Text="Width: 1135,0" FontSize="11" Foreground="#1C3A5E" Canvas.Left="18" Canvas.Top="-18">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="-30"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Path Data="M376.7,151.4 L376.7,306.9" Stroke="#1C3A5E" StrokeThickness="1"/>
+                        <TextBlock Text="Height: 629,8" FontSize="11" Foreground="#1C3A5E" Canvas.Left="380" Canvas.Top="196">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="60"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Path Data="M275.6,382.4 L371.7,326.9" Stroke="#1C3A5E" StrokeThickness="1"/>
+                        <TextBlock Text="Depth: 444,0" FontSize="11" Foreground="#1C3A5E" Canvas.Left="272" Canvas.Top="378">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="-30"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Canvas>
+                </Canvas>
+
+                <!-- Trays placement mode: entered from either "Trays" ribbon button while in Internal
+                     Design. Two fixed reference-plane selection steps (Back, then Bottom) are confirmed
+                     by clicking one of the case's own drawn surfaces (see TraysSurface_Click, wired onto
+                     each face path by RenderInternalsIso/AddInternalsFilledPath in ProjectWorkspace.xaml.cs
+                     while Trays mode is active) - flat 2D surface picking for now rather than true 3D face
+                     detection, per explicit instruction to keep this simple and revisit later. The active
+                     step highlights dark, completed steps go gray, matching the reference. Once both are
+                     picked, the Trim row highlights (inert - no drag interaction wired, matching what's
+                     been shown) and the confirm/cancel pair below it enables; confirming opens the "Tray
+                     Materials" library (TrayMaterials.xaml) the same way Foam/Panel selection does,
+                     cancelling backs out to the plain Internals view. -->
+                <StackPanel x:Name="TraysStepPanel" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="8,8,0,0" Orientation="Vertical">
+                    <Button x:Name="TraysBackStepButton" Content="Back" Width="88" Height="26" Margin="0,0,0,3"
+                        Style="{StaticResource TraysStepButtonStyle}" IsHitTestVisible="False"/>
+                    <Button x:Name="TraysBottomStepButton" Content="Bottom" Width="88" Height="26" Margin="0,0,0,3"
+                        Style="{StaticResource TraysStepButtonStyle}" IsHitTestVisible="False"/>
+                    <Border x:Name="TraysTrimRow" Width="176" Height="26" Margin="0,0,0,3" CornerRadius="4" Background="#D0D0D0">
+                        <Grid Margin="10,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TraysTrimLabel" Grid.Column="0" Text="Trim" FontSize="12" Foreground="#5A5A5A" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Background="#9AA0A6" Height="4" Margin="10,0" VerticalAlignment="Center" CornerRadius="2"/>
+                            <TextBlock x:Name="TraysTrimOkLabel" Grid.Column="2" Text="OK" FontSize="12" Foreground="#9A9A9A" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="TraysConfirmToolbar" Visibility="Collapsed" CornerRadius="14" Background="#5A6270" Width="70" Height="28" HorizontalAlignment="Left">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Click="TraysConfirm_Click"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Confirm Trays">
+                                <Path Data="M2,7 L6,11 L14,2" Stroke="#4CAF50" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Button>
+                            <Button Grid.Column="1" Click="TraysCancel_Click"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Cancel Trays">
+                                <Path Data="M2,2 L14,14 M14,2 L2,14" Stroke="#E8503A" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Drawers placement mode: identical flow to TraysStepPanel above (same two-step Back/Bottom
+                     surface picking, Trim row, confirm/cancel) - entered from either "Drawers" ribbon button
+                     instead of "Trays". See DrawersSurface_Click/UpdateDrawersStepVisuals/DrawersConfirm_Click
+                     in ProjectWorkspace.xaml.cs. Confirming opens "Drawer Materials" (DrawerMaterials.xaml). -->
+                <StackPanel x:Name="DrawersStepPanel" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="8,8,0,0" Orientation="Vertical">
+                    <Button x:Name="DrawersBackStepButton" Content="Back" Width="88" Height="26" Margin="0,0,0,3"
+                        Style="{StaticResource TraysStepButtonStyle}" IsHitTestVisible="False"/>
+                    <Button x:Name="DrawersBottomStepButton" Content="Bottom" Width="88" Height="26" Margin="0,0,0,3"
+                        Style="{StaticResource TraysStepButtonStyle}" IsHitTestVisible="False"/>
+                    <Border x:Name="DrawersTrimRow" Width="176" Height="26" Margin="0,0,0,3" CornerRadius="4" Background="#D0D0D0">
+                        <Grid Margin="10,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="DrawersTrimLabel" Grid.Column="0" Text="Trim" FontSize="12" Foreground="#5A5A5A" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Background="#9AA0A6" Height="4" Margin="10,0" VerticalAlignment="Center" CornerRadius="2"/>
+                            <TextBlock x:Name="DrawersTrimOkLabel" Grid.Column="2" Text="OK" FontSize="12" Foreground="#9A9A9A" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="DrawersConfirmToolbar" Visibility="Collapsed" CornerRadius="14" Background="#5A6270" Width="70" Height="28" HorizontalAlignment="Left">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Click="DrawersConfirm_Click"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Confirm Drawers">
+                                <Path Data="M2,7 L6,11 L14,2" Stroke="#4CAF50" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Button>
+                            <Button Grid.Column="1" Click="DrawersCancel_Click"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.Name="Cancel Drawers">
+                                <Path Data="M2,2 L14,14 M14,2 L2,14" Stroke="#E8503A" StrokeThickness="2"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- navigation cube: click a face to snap DesignViewportCanvas to that orthographic view
+                     AND rotate the cube itself so the clicked face's neighbors come into view (see
+                     RenderViewport/RenderNavCube/NavCube*_Click in ProjectWorkspace.xaml.cs) - clicking
+                     repeatedly walks around all 4 side faces. The flip icon swaps between the Top-anchored
+                     and Bottom-anchored corner (without navigating), so Bottom (and its own neighbors)
+                     becomes reachable too. The home icon returns to the default 3/4 isometric view and
+                     resets the cube to its initial Top/Front/Right orientation. -->
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,18,0" Orientation="Vertical">
+                    <Button Click="NavCubeHome_Click" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                        HorizontalAlignment="Center" Padding="0" Margin="0,0,0,3" AutomationProperties.Name="Home View">
+                        <Path Data="M6,14 L6,7 L1,10 L10,2 L19,10 L14,7 L14,14 Z" Fill="#9A9A9A"/>
+                    </Button>
+                    <Grid Width="90" Height="72">
+                        <Border Width="76" Height="72" HorizontalAlignment="Left">
+                            <Grid>
+                                <Path x:Name="NavCubeTopFace" Data="M8,8 L48,0 L76,20 L36,28 Z" Fill="#EDEDED" Stroke="#9A9A9A"
+                                    StrokeThickness="0.6" Cursor="Hand" MouseLeftButtonDown="NavCubeVerticalSlot_Click"/>
+                                <Path x:Name="NavCubeLeftFacePath" Data="M8,8 L8,50 L36,64 L36,28 Z" Fill="#DCDCDC" Stroke="#9A9A9A"
+                                    StrokeThickness="0.6" Cursor="Hand" MouseLeftButtonDown="NavCubeLeftSlot_Click"/>
+                                <Path x:Name="NavCubeRightFacePath" Data="M36,28 L76,20 L76,50 L36,64 Z" Fill="#D0D0D0" Stroke="#9A9A9A"
+                                    StrokeThickness="0.6" Cursor="Hand" MouseLeftButtonDown="NavCubeRightSlot_Click"/>
+                                <TextBlock x:Name="NavCubeTopLabel" Text="TOP" FontSize="7" FontWeight="Bold" Foreground="#5A5A5A"
+                                    Canvas.Left="20" Canvas.Top="8" RenderTransform="1,0,0,1,0,0" Margin="18,2,0,0" IsHitTestVisible="False"/>
+                                <TextBlock x:Name="NavCubeLeftLabel" Text="FRONT" FontSize="6" FontWeight="Bold" Foreground="#5A5A5A"
+                                    Margin="6,44,0,0" IsHitTestVisible="False"/>
+                                <TextBlock x:Name="NavCubeRightLabel" Text="RIGHT" FontSize="6" FontWeight="Bold" Foreground="#5A5A5A"
+                                    Margin="46,38,0,0" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                        <Button Click="NavCubeFlip_Click" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0" AutomationProperties.Name="Flip Top/Bottom">
+                            <Path Data="M2,10 A8,8 0 1 1 10,18" Stroke="#9A9A9A" StrokeThickness="1.4"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <!-- right-side vertical viewport toolbar -->
+                <StackPanel Orientation="Vertical" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button Style="{StaticResource ViewportToolButtonStyle}" Click="StubRibbon_Click" AutomationProperties.Name="Orbit">
+                        <Path Data="M2,10 A8,8 0 1 1 10,18" Stroke="#5A5A5A" StrokeThickness="1.6"/>
+                    </Button>
+                    <Button Style="{StaticResource ViewportToolButtonStyle}" Click="StubRibbon_Click" AutomationProperties.Name="Pan">
+                        <Path Data="M10,2 L10,18 M2,10 L18,10" Stroke="#5A5A5A" StrokeThickness="1.6"/>
+                    </Button>
+                    <Button Style="{StaticResource ViewportToolButtonStyle}" Click="StubRibbon_Click" AutomationProperties.Name="Zoom">
+                        <Ellipse Width="12" Height="12" Stroke="#5A5A5A" StrokeThickness="1.6"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- axis indicator -->
+                <Canvas Width="60" Height="60" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,10">
+                    <Path Data="M8,50 L8,10" Stroke="#4CAF50" StrokeThickness="2"/>
+                    <Path Data="M8,50 L44,50" Stroke="#E8503A" StrokeThickness="2"/>
+                    <Path Data="M8,50 L26,32" Stroke="#3EA8E0" StrokeThickness="2"/>
+                    <TextBlock Text="z" FontSize="9" Foreground="#4CAF50" Canvas.Left="4" Canvas.Top="0"/>
+                    <TextBlock Text="x" FontSize="9" Foreground="#E8503A" Canvas.Left="46" Canvas.Top="44"/>
+                </Canvas>
+
+                <!-- current-view name, shown only in Internal Design mode (matches the reference) -->
+                <TextBlock x:Name="RightViewLabel" Text="Right" FontSize="13" Foreground="#3EA8E0"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,40" Visibility="Collapsed"/>
+
+            </Grid>
+            </Grid>
+
+            <!-- status bar -->
+            <Border Grid.Row="1" Background="#E0E0DE" BorderBrush="#B7B7B5" BorderThickness="0,1,0,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Border Background="White" BorderBrush="#B7B7B5" BorderThickness="1" Padding="8,2" Margin="0,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="FileTabText" Text="x.iam" FontSize="11" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                                <TextBlock Text=" x" FontSize="10" Foreground="#8A8A8A" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="For Help, press F1" FontSize="11" Foreground="#6E6E6E"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="220,0,0,0"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

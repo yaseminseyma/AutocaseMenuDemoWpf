@@ -1,0 +1,155 @@
+<Window x:Class="AutocaseMenuDemoWpf.DeleteLibraryDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Delete Library"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="444" Height="172"
+        MinWidth="359" MinHeight="141"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- All pixel values in this file are WPF logical units (96 DPI); this machine runs at 125% display
+         scaling, so a properly Per-Monitor-V2-aware window renders 1.25x larger in physical screen pixels
+         than these numbers. Chrome and sizing copied verbatim from CreateLibraryDialog.xaml per the
+         standing requirement that every dialog shares identical chrome. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- identical to other dialogs' DarkCloseButtonStyle -->
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to other dialogs' CancelButtonStyle; reused for Delete -->
+        <Style x:Key="CancelButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- reuses OpenProject/NewCustomer's proven ToggleButton+Popup-named-"Popup" combobox pattern -->
+        <Style x:Key="DialogComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}"
+                                        Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                        IsHitTestVisible="False"/>
+                                    <Path Grid.Column="1" Data="M0,0 L5,5 L10,0" Stroke="#555555" StrokeThickness="1.4"
+                                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="ToggleButton" Background="Transparent" BorderThickness="0"
+                                IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                AllowsTransparency="True" Focusable="False" PopupAnimation="Slide"
+                                Width="{TemplateBinding ActualWidth}">
+                                <Border Background="White" BorderBrush="#BBBBBB" BorderThickness="1">
+                                    <ItemsPresenter/>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- bare dark title bar: no title text in the reference, just the close X -->
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                    AutomationProperties.Name="Close"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+            </Border>
+
+            <Grid Grid.Row="1" x:Name="ContentHost" MaxWidth="900" MaxHeight="500" Margin="18,16,16,16"
+                TextElement.FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="20"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*" MaxWidth="240"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Library Name" FontSize="17" FontWeight="Normal" Foreground="#1C1F24"
+                        VerticalAlignment="Center" Margin="0,0,20,0"/>
+                    <ComboBox Grid.Column="1" x:Name="LibraryNameComboBox" Style="{StaticResource DialogComboBoxStyle}" Height="30">
+                        <ComboBoxItem Content="--Select--" IsSelected="True"/>
+                    </ComboBox>
+                </Grid>
+
+                <Button Grid.Row="2" Content="Delete" Style="{StaticResource CancelButtonStyle}"
+                    Width="150" Height="36" HorizontalAlignment="Right" Click="DeleteButton_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

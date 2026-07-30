@@ -1,0 +1,273 @@
+<Window x:Class="AutocaseMenuDemoWpf.ChangeDimensions"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Dimensions"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="422"
+        SizeToContent="Height"
+        MinWidth="360"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- Opens from ProjectWorkspace's ribbon "Change Dimensions" button. Chrome copied from
+         DeleteFoamGroup.xaml's small-dialog pattern (dark header, rounded corners, drag-move). This
+         clone has no independent Change Dimensions flow yet (see the "no independent Change Dimensions
+         flow" comment in ProjectWorkspace.xaml/PanelCutList.xaml.cs - every project shares the same real
+         case proportions), so Generate just closes the dialog rather than re-deriving the viewport/cut
+         lists from new values - Internal/External and the five fields are pre-populated with this clone's
+         actual shared case dimensions and are otherwise inert, matching the reference's own field values
+         exactly without inventing a cascading-recompute feature that isn't built anywhere else yet. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GenerateButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SelectCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" Width="18" Height="18" CornerRadius="3" SnapsToDevicePixels="True"
+                            Background="White" BorderBrush="#9A9A9A" BorderThickness="1">
+                            <Path x:Name="CheckMark" Data="M2,9 L7,13.5 L16,3.5" Stroke="White" StrokeThickness="2"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                SnapsToDevicePixels="True" Visibility="Collapsed"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2E9BE6"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2E9BE6"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Same as SelectCheckBoxStyle but smaller, for the "with Protrusions" sub-option under External. -->
+        <Style x:Key="SmallCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" Width="14" Height="14" CornerRadius="3" SnapsToDevicePixels="True"
+                            Background="White" BorderBrush="#9A9A9A" BorderThickness="1">
+                            <Path x:Name="CheckMark" Data="M1.5,7 L5.5,10.5 L12.5,2.5" Stroke="White" StrokeThickness="1.6"
+                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                SnapsToDevicePixels="True" Visibility="Collapsed"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2E9BE6"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2E9BE6"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DimensionTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <!-- VerticalAlignment must be set explicitly here - ScrollViewer as
+                                 PART_ContentHost otherwise stretches to the Border's full height and
+                                 top-aligns its text, ignoring the TextBox's own VerticalContentAlignment. -->
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="46"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="Dimensions" Foreground="White" FontFamily="Segoe UI" FontSize="17" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="30,27,30,25" TextElement.FontFamily="Segoe UI" TextElement.FontWeight="Normal">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="11"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="11"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="11"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="11"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="11"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="26"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Internal / External toggle - checkbox-styled but behave as a mutually exclusive pair.
+                     "with Protrusions" only applies to External, and uses Hidden (not Collapsed) so it
+                     always reserves its layout space - keeping this row's height constant whether
+                     Internal or External is selected, matching the reference exactly. -->
+                <Grid Grid.Row="0" HorizontalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
+                        <CheckBox x:Name="InternalCheckBox" Style="{StaticResource SelectCheckBoxStyle}" IsChecked="True"
+                            Checked="InternalCheckBox_Checked"/>
+                        <TextBlock Text="Internal" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="60,0,0,0" VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="ExternalCheckBox" Style="{StaticResource SelectCheckBoxStyle}"
+                                Checked="ExternalCheckBox_Checked"/>
+                            <TextBlock Text="External" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel x:Name="WithProtrusionsPanel" Orientation="Horizontal" Margin="0,3,0,0" Visibility="Hidden">
+                            <CheckBox x:Name="WithProtrusionsCheckBox" Style="{StaticResource SmallCheckBoxStyle}"/>
+                            <TextBlock Text="with Protrusions" FontSize="14" Foreground="#1C1F24" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="65"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Width:" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" x:Name="WidthTextBox" Style="{StaticResource DimensionTextBoxStyle}"/>
+                    <TextBlock Grid.Column="2" Text="mm" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <Grid Grid.Row="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="65"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Depth:" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" x:Name="DepthTextBox" Style="{StaticResource DimensionTextBoxStyle}"/>
+                    <TextBlock Grid.Column="2" Text="mm" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <Grid Grid.Row="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="65"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Height:" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" x:Name="HeightTextBox" Style="{StaticResource DimensionTextBoxStyle}"/>
+                    <TextBlock Grid.Column="2" Text="mm" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <Grid Grid.Row="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="65"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Lid Height:" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" x:Name="LidHeightTextBox" Style="{StaticResource DimensionTextBoxStyle}"/>
+                    <TextBlock Grid.Column="2" Text="mm" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <Grid Grid.Row="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="65"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Base Height:" FontSize="17" Foreground="#1C1F24" VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1" x:Name="BaseHeightTextBox" Style="{StaticResource DimensionTextBoxStyle}"/>
+                    <TextBlock Grid.Column="2" Text="mm" FontSize="16" Foreground="#1C1F24" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <StackPanel Grid.Row="12" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="GenerateButton" Content="Generate" Style="{StaticResource GenerateButtonStyle}"
+                        Width="152" Height="35" Click="Generate_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

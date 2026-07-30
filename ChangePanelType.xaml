@@ -1,0 +1,366 @@
+<Window x:Class="AutocaseMenuDemoWpf.ChangePanelType"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Panel Type"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="438" Height="466"
+        MinWidth="380" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- Opens from the Model tree's "Panel Type: M847111" row (double-click). Reuses the same 4 of
+         MaterialsDialog's 8 tiles (Panels / Lid Extrusion / Angle Extrusion / Base Extrusion) - the ones
+         that govern "Panel Type" - rearranged into a 2x2 grid instead of MaterialsDialog's 4-wide row,
+         with the same chain-link indicator showing Base Extrusion mirrors Lid Extrusion. Unlike
+         MaterialsDialog (no close X, Cancel-only), this one has a close X per the reference screenshot,
+         since editing an already-configured project's Panel Type is a dismissable action, not a
+         blocking first-time setup step. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DisabledCapableButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/disablebutton.png"/>
+                                <Setter Property="Foreground" Value="#6E6E6E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- chain-link "materials linked" indicator shown between Lid Extrusion/Base Extrusion - a
+             vertical two-link chain glyph (two overlapping capsule outlines) with a green checkmark
+             badge overlapping its bottom-right corner, measured directly against the real reference
+             app's equivalent dialog (a vertical chain icon, not the diagonal-line glyph this used to
+             have). -->
+        <Style x:Key="LinkedIndicatorStyle" TargetType="Grid">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="39"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="39"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                    AutomationProperties.Name="Close"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="32,24,32,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 2x2 tile grid: Panels / Lid Extrusion (row 1), Angle Extrusion / Base Extrusion (row 2).
+                     Fixed (not Star) column/row sizes, measured directly from the real reference app's
+                     equivalent dialog: 99.2-wide tile columns with a 57.6 empty gap column between them,
+                     132.8-tall tile rows with a 61.6 gap row between them (the gap row holds just the
+                     chain-link indicator, in the Lid Extrusion/Base Extrusion column only). -->
+                <Grid Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="132.8"/>
+                        <RowDefinition Height="61.6"/>
+                        <RowDefinition Height="132.8"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="99.2"/>
+                        <ColumnDefinition Width="57.6"/>
+                        <ColumnDefinition Width="99.2"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Panels -->
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                        <Grid Height="110" Width="98" HorizontalAlignment="Center">
+                            <Grid Margin="0,1,1,0">
+                                <Border Background="White" CornerRadius="6"/>
+                                <Grid x:Name="PanelsPlusIcon" Width="28" Height="28" Margin="0,0,0,22">
+                                    <Ellipse Fill="#3EA8E0"/>
+                                    <Path Data="M6,14 L22,14 M14,6 L14,22" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                                <Grid x:Name="PanelsSwatchHost" Visibility="Collapsed" Margin="0,0,0,22">
+                                    <Border x:Name="PanelsSolidSwatch" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Canvas x:Name="PanelsPlankSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon x:Name="PanelsPlankFace" Points="2,26 30,12 58,26 30,40"/>
+                                        <Polygon x:Name="PanelsPlankSideA" Points="2,26 30,40 30,48 2,34"/>
+                                        <Polygon x:Name="PanelsPlankSideB" Points="58,26 30,40 30,48 58,34"/>
+                                    </Canvas>
+                                    <Canvas x:Name="PanelsWoodEdgeSwatch" Visibility="Collapsed" Width="54" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon x:Name="PanelsWoodFace" Points="2,2 54,2 54,32 2,32"/>
+                                        <Polygon x:Name="PanelsWoodEdgeA" Points="2,32 54,32 44,46 12,46"/>
+                                        <Polygon x:Name="PanelsWoodEdgeB" Points="2,2 2,32 12,46 12,16"/>
+                                    </Canvas>
+                                </Grid>
+                                <Border Background="#1C1F24" Height="22" VerticalAlignment="Bottom" CornerRadius="0,0,6,6">
+                                    <TextBlock x:Name="PanelsCaptionText" Text="Select" Foreground="White" FontSize="12"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Button x:Name="PanelsTile" Background="Transparent" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="PanelsTile_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                            <Button x:Name="PanelsRemoveButton" Width="20" Height="20"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="Collapsed" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="PanelsRemove_Click"
+                                AutomationProperties.Name="Remove Panel">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid>
+                                            <Ellipse Fill="#E8453C"/>
+                                            <Path Data="M6,6 L14,14 M14,6 L6,14" Stroke="White" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="Panels" FontSize="14" FontFamily="Segoe UI" FontWeight="Light" Foreground="#1C1F24" HorizontalAlignment="Center" Margin="0,4,0,0"
+                            TextOptions.TextFormattingMode="Ideal"/>
+                    </StackPanel>
+
+                    <!-- Lid Extrusion -->
+                    <StackPanel Grid.Row="0" Grid.Column="2">
+                        <Grid Height="110" Width="98" HorizontalAlignment="Center">
+                            <Grid Margin="0,1,1,0">
+                                <Border Background="White" CornerRadius="6"/>
+                                <Grid x:Name="LidExtrusionPlusIcon" Width="28" Height="28" Margin="0,0,0,22">
+                                    <Ellipse Fill="#3EA8E0"/>
+                                    <Path Data="M6,14 L22,14 M14,6 L14,22" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                                <Grid x:Name="LidExtrusionSwatchHost" Visibility="Collapsed" Margin="0,0,0,22">
+                                    <Canvas x:Name="LidExtrusionAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon Points="4,18 44,6 56,12 16,24" Fill="#D6D6D4" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="16,24 56,12 56,20 16,32" Fill="#AFAFAD" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="4,18 16,24 16,32 4,26" Fill="#8C8C8A" Stroke="#7A7A78" StrokeThickness="0.6"/>
+                                    </Canvas>
+                                    <Canvas x:Name="LidExtrusionCasemakerSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Rectangle Canvas.Left="4" Canvas.Top="17" Width="52" Height="18" Fill="#CACAC8" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Rectangle Canvas.Left="9" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="16" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="23" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="30" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="37" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="44" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    </Canvas>
+                                    <Canvas x:Name="LidExtrusionSingleAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon Points="6,44 40,10 50,16 16,50" Fill="#D2D2D0" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="16,50 50,16 50,22 16,52" Fill="#AEAEAC" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Ellipse Canvas.Left="13" Canvas.Top="39" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="21" Canvas.Top="31" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="29" Canvas.Top="23" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="37" Canvas.Top="15" Width="3" Height="3" Fill="#8C8C8A"/>
+                                    </Canvas>
+                                </Grid>
+                                <Border Background="#1C1F24" Height="22" VerticalAlignment="Bottom" CornerRadius="0,0,6,6">
+                                    <TextBlock x:Name="LidExtrusionCaptionText" Text="Select" Foreground="White" FontSize="12"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Button x:Name="LidExtrusionTile" Background="Transparent" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="LidExtrusionTile_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                            <Button x:Name="LidExtrusionRemoveButton" Width="20" Height="20"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="Collapsed" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="LidExtrusionRemove_Click"
+                                AutomationProperties.Name="Remove Lid Extrusion">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid>
+                                            <Ellipse Fill="#E8453C"/>
+                                            <Path Data="M6,6 L14,14 M14,6 L6,14" Stroke="White" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="Lid Extrusion" FontSize="14" FontFamily="Segoe UI" FontWeight="Light" Foreground="#1C1F24" HorizontalAlignment="Center" Margin="0,4,0,0"
+                            TextOptions.TextFormattingMode="Ideal"/>
+                    </StackPanel>
+
+                    <!-- chain-link "materials linked" indicator: sits in the gap row, under Lid Extrusion's
+                         own column (not the empty gap column between the two tile columns) -->
+                    <Grid Grid.Row="1" Grid.Column="2" Style="{StaticResource LinkedIndicatorStyle}" VerticalAlignment="Top">
+                        <Rectangle Width="10" Height="16" RadiusX="5" RadiusY="5" Stroke="#1C1F24" StrokeThickness="2.5"
+                            Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                        <Rectangle Width="10" Height="16" RadiusX="5" RadiusY="5" Stroke="#1C1F24" StrokeThickness="2.5"
+                            Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                        <Ellipse Width="12" Height="12" Fill="#4CAF50" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        <Path Data="M3,6 L5,8.5 L9,3.5" Stroke="White" StrokeThickness="1.4"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Grid>
+
+                    <!-- Angle Extrusion -->
+                    <StackPanel Grid.Row="2" Grid.Column="0">
+                        <Grid Height="110" Width="98" HorizontalAlignment="Center">
+                            <Grid Margin="0,1,1,0">
+                                <Border Background="White" CornerRadius="6"/>
+                                <Grid x:Name="AngleExtrusionPlusIcon" Width="28" Height="28" Margin="0,0,0,22">
+                                    <Ellipse Fill="#3EA8E0"/>
+                                    <Path Data="M6,14 L22,14 M14,6 L14,22" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                                <Grid x:Name="AngleExtrusionSwatchHost" Visibility="Collapsed" Margin="0,0,0,22">
+                                    <Canvas x:Name="AngleExtrusionAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon Points="4,18 44,6 56,12 16,24" Fill="#D6D6D4" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="16,24 56,12 56,20 16,32" Fill="#AFAFAD" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="4,18 16,24 16,32 4,26" Fill="#8C8C8A" Stroke="#7A7A78" StrokeThickness="0.6"/>
+                                    </Canvas>
+                                    <Canvas x:Name="AngleExtrusionCasemakerSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Rectangle Canvas.Left="4" Canvas.Top="17" Width="52" Height="18" Fill="#CACAC8" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Rectangle Canvas.Left="9" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="16" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="23" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="30" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="37" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                        <Rectangle Canvas.Left="44" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    </Canvas>
+                                    <Canvas x:Name="AngleExtrusionSingleAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Polygon Points="6,44 40,10 50,16 16,50" Fill="#D2D2D0" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Polygon Points="16,50 50,16 50,22 16,52" Fill="#AEAEAC" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                        <Ellipse Canvas.Left="13" Canvas.Top="39" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="21" Canvas.Top="31" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="29" Canvas.Top="23" Width="3" Height="3" Fill="#8C8C8A"/>
+                                        <Ellipse Canvas.Left="37" Canvas.Top="15" Width="3" Height="3" Fill="#8C8C8A"/>
+                                    </Canvas>
+                                </Grid>
+                                <Border Background="#1C1F24" Height="22" VerticalAlignment="Bottom" CornerRadius="0,0,6,6">
+                                    <TextBlock x:Name="AngleExtrusionCaptionText" Text="Select" Foreground="White" FontSize="12"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Button x:Name="AngleExtrusionTile" Background="Transparent" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="AngleExtrusionTile_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent"/>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                            <Button x:Name="AngleExtrusionRemoveButton" Width="20" Height="20"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="Collapsed" Cursor="Hand" FocusVisualStyle="{x:Null}" Click="AngleExtrusionRemove_Click"
+                                AutomationProperties.Name="Remove Angle Extrusion">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid>
+                                            <Ellipse Fill="#E8453C"/>
+                                            <Path Data="M6,6 L14,14 M14,6 L6,14" Stroke="White" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="Angle Extrusion" FontSize="14" FontFamily="Segoe UI" FontWeight="Light" Foreground="#1C1F24" HorizontalAlignment="Center" Margin="0,4,0,0"
+                            TextOptions.TextFormattingMode="Ideal"/>
+                    </StackPanel>
+
+                    <!-- Base Extrusion: linked to Lid Extrusion, mirrors its selection, no click/remove of its own -->
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                        <Grid x:Name="BaseExtrusionTile" Height="110" Width="98" HorizontalAlignment="Center">
+                            <Border Background="White" CornerRadius="6"/>
+                            <Grid x:Name="BaseExtrusionPlusIcon" Width="28" Height="28" Margin="0,0,0,22">
+                                <Ellipse Fill="#3EA8E0"/>
+                                <Path Data="M6,14 L22,14 M14,6 L14,22" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Grid>
+                            <Grid x:Name="BaseExtrusionSwatchHost" Visibility="Collapsed" Margin="0,0,0,22">
+                                <Canvas x:Name="BaseExtrusionAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Polygon Points="4,18 44,6 56,12 16,24" Fill="#D6D6D4" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                    <Polygon Points="16,24 56,12 56,20 16,32" Fill="#AFAFAD" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                    <Polygon Points="4,18 16,24 16,32 4,26" Fill="#8C8C8A" Stroke="#7A7A78" StrokeThickness="0.6"/>
+                                </Canvas>
+                                <Canvas x:Name="BaseExtrusionCasemakerSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Rectangle Canvas.Left="4" Canvas.Top="17" Width="52" Height="18" Fill="#CACAC8" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                    <Rectangle Canvas.Left="9" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    <Rectangle Canvas.Left="16" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    <Rectangle Canvas.Left="23" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    <Rectangle Canvas.Left="30" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    <Rectangle Canvas.Left="37" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                    <Rectangle Canvas.Left="44" Canvas.Top="17" Width="2" Height="18" Fill="#96968E"/>
+                                </Canvas>
+                                <Canvas x:Name="BaseExtrusionSingleAngleSwatch" Visibility="Collapsed" Width="60" Height="52" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Polygon Points="6,44 40,10 50,16 16,50" Fill="#D2D2D0" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                    <Polygon Points="16,50 50,16 50,22 16,52" Fill="#AEAEAC" Stroke="#9A9A98" StrokeThickness="0.6"/>
+                                    <Ellipse Canvas.Left="13" Canvas.Top="39" Width="3" Height="3" Fill="#8C8C8A"/>
+                                    <Ellipse Canvas.Left="21" Canvas.Top="31" Width="3" Height="3" Fill="#8C8C8A"/>
+                                    <Ellipse Canvas.Left="29" Canvas.Top="23" Width="3" Height="3" Fill="#8C8C8A"/>
+                                    <Ellipse Canvas.Left="37" Canvas.Top="15" Width="3" Height="3" Fill="#8C8C8A"/>
+                                </Canvas>
+                            </Grid>
+                            <Border Background="#1C1F24" Height="22" VerticalAlignment="Bottom" CornerRadius="0,0,6,6">
+                                <TextBlock x:Name="BaseExtrusionCaptionText" Text="Select" Foreground="White" FontSize="12"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="Base Extrusion" FontSize="14" FontFamily="Segoe UI" FontWeight="Light" Foreground="#1C1F24" HorizontalAlignment="Center" Margin="0,4,0,0"
+                            TextOptions.TextFormattingMode="Ideal"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="3">
+                    <Button x:Name="ContinueButton" Content="Continue" Style="{StaticResource DisabledCapableButtonStyle}"
+                        Width="154" Height="34" HorizontalAlignment="Right" Click="Continue_Click"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

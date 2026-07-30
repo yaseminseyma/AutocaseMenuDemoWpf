@@ -1,0 +1,1530 @@
+<Window x:Class="AutocaseMenuDemoWpf.Settings"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="General Settings"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="675" Height="712"
+        MinWidth="550" MinHeight="550"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- All pixel values in this file are WPF logical units (96 DPI). This machine runs at 125% display
+         scaling, so a properly Per-Monitor-V2-aware window renders 1.25x larger in physical screen pixels
+         than these numbers: every value here is the reference screenshot's measured physical-pixel value
+         divided by 1.25, so the rendered window matches the reference's actual on-screen footprint. The
+         title bar/border/button/textbox styles below are copied verbatim from NewProject.xaml rather than
+         re-measured, per the requirement that every dialog shares identical chrome. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- identical to NewProject's DarkCloseButtonStyle -->
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- real button.png/buttonhover.png background, identical to NewProject's CancelButtonStyle;
+             reused for OK/Cancel/Apply -->
+        <Style x:Key="CancelButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- starts disabled/gray, identical to OpenProject's DeleteSelectButtonStyle; reused for
+             Import.../Export... which the reference shows greyed out with no wired-up functionality -->
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/disablebutton.png"/>
+                                <Setter Property="Foreground" Value="#6E6E6E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <!-- TabControl re-templated to remove the default Windows theme chrome: a TabPanel on top, and the
+             content host's own top border serves as the single underline (rather than a separate auxiliary
+             line layered behind the TabPanel), which avoids the rendering artifact that a duplicated
+             line/border produced near the window's rounded corner past the last tab -->
+        <Style x:Key="SettingsTabControlStyle" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <DockPanel>
+                            <!-- one uniform strip color behind the tab row, no outer border around the whole
+                                 group and no separating line into the content below; only the individual
+                                 tab dividers and the selected tab's own box provide any line -->
+                            <Border DockPanel.Dock="Top" HorizontalAlignment="Left" Background="#F3F3F3">
+                                <TabPanel IsItemsHost="True" Background="Transparent"/>
+                            </Border>
+                            <Border Background="White">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ContentPresenter ContentSource="SelectedContent"/>
+                                </ScrollViewer>
+                            </Border>
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- unselected tabs get only a thin right-edge divider (not a full box) so adjacent tabs read as
+             separated cells without each one looking like its own button; the selected tab alone gets a
+             full white box with a border, rendered a couple pixels taller (negative bottom margin) at a
+             higher Z so it fully overlaps and hides the underline beneath it -->
+        <Style x:Key="SettingsTabItemStyle" TargetType="TabItem">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="Padding" Value="8,5,8,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" BorderBrush="#CCCCCC" BorderThickness="0,0,1,0" Background="Transparent"
+                            SnapsToDevicePixels="True">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="White"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#999999"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1,1,1,0"/>
+                                <!-- extend a couple pixels past the tab's own natural bottom edge so this
+                                     white box fully overlaps and hides the underline drawn behind the tab
+                                     strip, regardless of minor sub-pixel rounding differences between the
+                                     underline's position and the tab's rendered height -->
+                                <Setter TargetName="Bd" Property="Margin" Value="0,0,0,-3"/>
+                                <Setter Property="Panel.ZIndex" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- shared look for each option's indented description line -->
+        <Style x:Key="OptionDescriptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="22,4,0,40"/>
+        </Style>
+
+        <!-- custom circle+dot template so the checked state renders the reference's blue dot instead of
+             the default theme's dark accent -->
+        <Style x:Key="SettingsRadioButtonStyle" TargetType="RadioButton">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="14" Height="14" VerticalAlignment="Center">
+                                <Ellipse x:Name="Ring" Stroke="#666666" StrokeThickness="1.2" Fill="White"/>
+                                <Ellipse x:Name="Dot" Width="10" Height="10" Fill="#005FB8" Visibility="Collapsed"/>
+                            </Grid>
+                            <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Ring" Property="Stroke" Value="#005FB8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- matching custom square+check template for the same blue-accent consistency; the box itself
+             fills solid blue (not just an outline) once checked, matching the Display tab's checkboxes -->
+        <Style x:Key="SettingsCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="14" Height="14" VerticalAlignment="Center">
+                                <Border x:Name="Bx" BorderBrush="#666666" BorderThickness="1.2" Background="White"/>
+                                <Path x:Name="Check" Data="M2.5,7.5 L5.5,10.5 L11.5,3.5" Stroke="#005FB8" StrokeThickness="1.8"
+                                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                    Visibility="Collapsed"/>
+                            </Grid>
+                            <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Check" Property="Stroke" Value="White"/>
+                                <Setter TargetName="Bx" Property="Background" Value="#005FB8"/>
+                                <Setter TargetName="Bx" Property="BorderBrush" Value="#005FB8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- classic "fieldset" GroupBox look: a thin border box whose header label sits centered on the
+             border's top edge, masking the segment of line directly behind it with a white background -->
+        <Style x:Key="SettingsGroupBoxStyle" TargetType="GroupBox">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
+                            <Border BorderBrush="#CCCCCC" BorderThickness="1" Margin="0,9,0,0"
+                                UseLayoutRounding="True" SnapsToDevicePixels="True"
+                                RenderOptions.EdgeMode="Aliased"/>
+                            <Border Background="White" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Margin="14,0,0,0" Padding="4,0">
+                                <ContentPresenter ContentSource="Header"/>
+                            </Border>
+                            <ContentPresenter Margin="16,26,16,16"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- horizontal slider matching the classic Win32 TrackBar look: a shaded "channel" box containing
+             the thin track line and tick marks, with the pin-shaped thumb overlapping its top edge -->
+        <Style x:Key="SettingsSliderStyle" TargetType="Slider">
+            <Setter Property="IsSnapToTickEnabled" Value="False"/>
+            <Setter Property="TickPlacement" Value="BottomRight"/>
+            <Setter Property="TickFrequency" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="22"/>
+                                <RowDefinition Height="14"/>
+                                <RowDefinition Height="15"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Grid.RowSpan="3" Background="#F2F2F2" BorderBrush="#E1E1E1"
+                                BorderThickness="1" Margin="0,6,0,0"/>
+                            <Border Grid.Row="0" Height="2" Background="#C6C6C6" VerticalAlignment="Bottom" Margin="9,0,9,5"/>
+                            <TickBar Grid.Row="1" Fill="#ACACAC" Height="7" Placement="Top" Margin="9,2,9,0"/>
+                            <Track Grid.Row="0" x:Name="PART_Track" Margin="0,0,0,4">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Opacity="0" Focusable="False"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Opacity="0" Focusable="False"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Cursor="Hand" VerticalAlignment="Bottom">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Path Data="M0,0 L11,0 L11,11 L5.5,22 L0,11 Z" Fill="#0078D7"
+                                                    Width="11" Height="22"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to OpenProject's DialogComboBoxStyle -->
+        <Style x:Key="DialogComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}"
+                                        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                        Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                        IsHitTestVisible="False"/>
+                                    <Path Grid.Column="1" Data="M0,0 L5,5 L10,0" Stroke="#555555" StrokeThickness="1.4"
+                                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="ToggleButton" Background="Transparent" BorderThickness="0"
+                                IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                AllowsTransparency="True" Focusable="False" PopupAnimation="Slide"
+                                Width="{TemplateBinding ActualWidth}">
+                                <Border Background="White" BorderBrush="#BBBBBB" BorderThickness="1">
+                                    <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- color-picker combobox: SelectionBoxItemTemplate does not reliably apply when a ComboBox is
+             populated with explicit XAML ComboBoxItem children (only works for ItemsSource-bound items),
+             so the closed-box swatch+name here is bound directly to SelectedItem instead -->
+        <Style x:Key="ColorComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DialogComboBoxStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                                <Grid Margin="{TemplateBinding Padding}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="14" Height="14" BorderBrush="#999999" BorderThickness="1"
+                                        VerticalAlignment="Center"
+                                        Background="{Binding SelectedItem.Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"
+                                        Text="{Binding SelectedItem.Content, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <Path Grid.Column="2" Data="M0,0 L5,5 L10,0" Stroke="#555555" StrokeThickness="1.4"
+                                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                        VerticalAlignment="Center" Margin="10,0,10,0"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="ToggleButton" Background="Transparent" BorderThickness="0"
+                                IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                AllowsTransparency="True" Focusable="False" PopupAnimation="Slide"
+                                Width="{TemplateBinding ActualWidth}">
+                                <Border Background="White" BorderBrush="#BBBBBB" BorderThickness="1">
+                                    <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- shared field-label look for the Display tab's slider/combobox captions -->
+        <Style x:Key="FieldCaptionStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="#1C1F24"/>
+        </Style>
+
+        <!-- identical to NewProject's DialogTextBoxStyle -->
+        <Style x:Key="SettingsTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- small bordered icon button for the "browse template" action next to the read-only file path -->
+        <Style x:Key="BrowseIconButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <Path Data="M6.5,2 A4.5,4.5 0 1 1 6.5,11 A4.5,4.5 0 1 1 6.5,2 Z M9.8,9.8 L13.5,13.5"
+                                Stroke="#555555" StrokeThickness="1.3" Width="14" Height="14" Stretch="Uniform"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- reused for the Apply/Open action buttons inside Quotation Settings' Template Settings box -->
+        <Style x:Key="InlineActionButtonStyle" TargetType="Button" BasedOn="{StaticResource CancelButtonStyle}">
+            <Setter Property="FontSize" Value="13.5"/>
+        </Style>
+
+        <!-- swatch+name rendering for the Outputs tab's per-layer color pickers; the swatch's Fill reads
+             the color name from the ComboBoxItem's own Tag via a relative binding, since a string bound to
+             a Brush-typed property is auto-converted by WPF's default BrushConverter -->
+        <DataTemplate x:Key="ColorItemTemplate">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="14" Height="14" Margin="0,0,8,0" BorderBrush="#999999" BorderThickness="1"
+                    Background="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}, Path=Tag}"/>
+                <TextBlock Text="{Binding}" FontFamily="Segoe UI" FontSize="13.5" Foreground="#1C1F24"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ItemTemplate alone has no effect on explicit XAML ComboBoxItem children (they're already their
+             own container, not an auto-generated one), so the swatch template is applied via each item's
+             own ContentTemplate through this container style instead -->
+        <Style x:Key="ColorItemContainerStyle" TargetType="ComboBoxItem">
+            <Setter Property="ContentTemplate" Value="{StaticResource ColorItemTemplate}"/>
+        </Style>
+
+        <!-- bare circled-"i" info glyph, no button chrome -->
+        <Style x:Key="InfoIconButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Width="18" Height="18">
+                            <Ellipse Stroke="#555555" StrokeThickness="1.2"/>
+                            <TextBlock Text="i" FontFamily="Segoe UI" FontStyle="Italic" FontSize="12"
+                                Foreground="#555555" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="General Settings" Foreground="White" FontFamily="Segoe UI" FontSize="16" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="19,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" x:Name="ContentHost" MaxWidth="900" MaxHeight="950" Margin="14,10,24,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TabControl Grid.Row="0" Style="{StaticResource SettingsTabControlStyle}"
+                    ItemContainerStyle="{StaticResource SettingsTabItemStyle}">
+                    <TabItem Header="Graphic Settings">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <TextBlock Text="Graphics Setting" FontSize="14" FontWeight="Normal"
+                                Foreground="#1C1F24" Margin="0,0,0,16"/>
+                            <TextBlock Text="Note: Changing the graphics setting does not take effect until Autocase is restarted."
+                                FontSize="14" Foreground="#1C1F24" TextWrapping="Wrap" Margin="0,0,0,38"/>
+
+                            <RadioButton x:Name="QualityRadio" Content="Quality" GroupName="GraphicsQuality"
+                                Style="{StaticResource SettingsRadioButtonStyle}"/>
+                            <TextBlock Text="Use this setting for the highest quality realistic visualization."
+                                Style="{StaticResource OptionDescriptionStyle}"/>
+
+                            <RadioButton x:Name="PerformanceRadio" Content="Performance" GroupName="GraphicsQuality"
+                                IsChecked="True" Style="{StaticResource SettingsRadioButtonStyle}"/>
+                            <TextBlock Text="Use this setting when performance is desired over realistic visualization such as in modeling."
+                                Style="{StaticResource OptionDescriptionStyle}"/>
+
+                            <RadioButton x:Name="ConservativeRadio" Content="Conservative" GroupName="GraphicsQuality"
+                                Style="{StaticResource SettingsRadioButtonStyle}"/>
+                            <TextBlock Text="Use this setting for conservative graphics hardware use with"
+                                Style="{StaticResource OptionDescriptionStyle}"/>
+
+                            <CheckBox x:Name="SoftwareGraphicsCheck" Content="Software graphics"
+                                Style="{StaticResource SettingsCheckBoxStyle}"/>
+                            <TextBlock Text="Use only for systems with unrecognized graphics hardware or when graphics hardware does not support desired functionality."
+                                Style="{StaticResource OptionDescriptionStyle}" Margin="22,4,0,0"/>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Display">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <GroupBox Header="Display" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="View transition time (seconds)" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,12"/>
+                                            <Slider Minimum="0" Maximum="3" Value="1" Style="{StaticResource SettingsSliderStyle}"/>
+                                            <Grid Margin="0,4,0,0">
+                                                <TextBlock Text="0" Style="{StaticResource FieldCaptionStyle}" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="3" Style="{StaticResource FieldCaptionStyle}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Minimum frame rate (Hz)" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,12"/>
+                                            <Slider Minimum="0" Maximum="20" Value="8" Style="{StaticResource SettingsSliderStyle}"/>
+                                            <Grid Margin="0,4,0,0">
+                                                <TextBlock Text="0" Style="{StaticResource FieldCaptionStyle}" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="20" Style="{StaticResource FieldCaptionStyle}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+                                        <TextBlock Text="Display quality:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <ComboBox Width="140" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="0"
+                                            HorizontalContentAlignment="Center">
+                                            <ComboBoxItem Content="Smoother"/>
+                                            <ComboBoxItem Content="Smooth"/>
+                                            <ComboBoxItem Content="Medium"/>
+                                            <ComboBoxItem Content="Rough"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="3D Navigation" Style="{StaticResource SettingsGroupBoxStyle}" Height="288">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Default Orbit Type" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                            <RadioButton Content="Free" GroupName="OrbitType" IsChecked="True"
+                                                Style="{StaticResource SettingsRadioButtonStyle}" Margin="18,0,0,8"/>
+                                            <RadioButton Content="Constrained" GroupName="OrbitType"
+                                                Style="{StaticResource SettingsRadioButtonStyle}" Margin="18,0,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Zoom Behavior" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                            <CheckBox Content="Reverse direction" Style="{StaticResource SettingsCheckBoxStyle}" Margin="10,0,0,8"/>
+                                            <CheckBox Content="Zoom to cursor" IsChecked="True"
+                                                Style="{StaticResource SettingsCheckBoxStyle}" Margin="10,0,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Origin 3D indicator" Style="{StaticResource FieldCaptionStyle}" Margin="0,24,0,10"/>
+                                    <CheckBox Content="Show Origin 3D indicator" IsChecked="True"
+                                        Style="{StaticResource SettingsCheckBoxStyle}" Margin="18,0,0,8"/>
+                                    <CheckBox Content="Show Origin XYZ axis labels" IsChecked="True"
+                                        Style="{StaticResource SettingsCheckBoxStyle}" Margin="18,0,0,0"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </TabItem>
+                    <!-- reference only shows content for the Graphic Settings and Display tabs; the rest
+                         are static placeholders with no wired-up content -->
+                    <TabItem Header="Project Settings">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <GroupBox Header="Measurement Units" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <RadioButton Content="Millimeters" GroupName="MeasurementUnits" IsChecked="True"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,0,10"/>
+                                    <RadioButton Content="Inches" GroupName="MeasurementUnits"
+                                        Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Currency" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <WrapPanel>
+                                    <TextBlock Text="Currency:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox Width="110" Height="26" Style="{StaticResource DialogComboBoxStyle}"
+                                        SelectedIndex="58" HorizontalContentAlignment="Center">
+                                        <ComboBoxItem Content="ALL"/>
+                                        <ComboBoxItem Content="DZD"/>
+                                        <ComboBoxItem Content="AOA"/>
+                                        <ComboBoxItem Content="ARS"/>
+                                        <ComboBoxItem Content="AMD"/>
+                                        <ComboBoxItem Content="AWG"/>
+                                        <ComboBoxItem Content="AUD"/>
+                                        <ComboBoxItem Content="AZN"/>
+                                        <ComboBoxItem Content="BSD"/>
+                                        <ComboBoxItem Content="BHD"/>
+                                        <ComboBoxItem Content="BDT"/>
+                                        <ComboBoxItem Content="BBD"/>
+                                        <ComboBoxItem Content="BYN"/>
+                                        <ComboBoxItem Content="BZD"/>
+                                        <ComboBoxItem Content="BMD"/>
+                                        <ComboBoxItem Content="BTN"/>
+                                        <ComboBoxItem Content="BOB"/>
+                                        <ComboBoxItem Content="BOV"/>
+                                        <ComboBoxItem Content="BAM"/>
+                                        <ComboBoxItem Content="BWP"/>
+                                        <ComboBoxItem Content="BRL"/>
+                                        <ComboBoxItem Content="BND"/>
+                                        <ComboBoxItem Content="BGN"/>
+                                        <ComboBoxItem Content="BIF"/>
+                                        <ComboBoxItem Content="CVE"/>
+                                        <ComboBoxItem Content="KHR"/>
+                                        <ComboBoxItem Content="CAD"/>
+                                        <ComboBoxItem Content="KYD"/>
+                                        <ComboBoxItem Content="CLF"/>
+                                        <ComboBoxItem Content="CLP"/>
+                                        <ComboBoxItem Content="CNY"/>
+                                        <ComboBoxItem Content="COP"/>
+                                        <ComboBoxItem Content="COU"/>
+                                        <ComboBoxItem Content="KMF"/>
+                                        <ComboBoxItem Content="CDF"/>
+                                        <ComboBoxItem Content="XAF"/>
+                                        <ComboBoxItem Content="CRC"/>
+                                        <ComboBoxItem Content="HRK"/>
+                                        <ComboBoxItem Content="CUC"/>
+                                        <ComboBoxItem Content="CUP"/>
+                                        <ComboBoxItem Content="ANG"/>
+                                        <ComboBoxItem Content="CZK"/>
+                                        <ComboBoxItem Content="DJF"/>
+                                        <ComboBoxItem Content="DOP"/>
+                                        <ComboBoxItem Content="EGP"/>
+                                        <ComboBoxItem Content="SVC"/>
+                                        <ComboBoxItem Content="ERN"/>
+                                        <ComboBoxItem Content="ETB"/>
+                                        <ComboBoxItem Content="EUR"/>
+                                        <ComboBoxItem Content="FKP"/>
+                                        <ComboBoxItem Content="DKK"/>
+                                        <ComboBoxItem Content="XPF"/>
+                                        <ComboBoxItem Content="FJD"/>
+                                        <ComboBoxItem Content="GMD"/>
+                                        <ComboBoxItem Content="GEL"/>
+                                        <ComboBoxItem Content="GHS"/>
+                                        <ComboBoxItem Content="XCD"/>
+                                        <ComboBoxItem Content="GTQ"/>
+                                        <ComboBoxItem Content="GBP"/>
+                                        <ComboBoxItem Content="GYD"/>
+                                        <ComboBoxItem Content="GNF"/>
+                                        <ComboBoxItem Content="GIP"/>
+                                        <ComboBoxItem Content="HTG"/>
+                                        <ComboBoxItem Content="HNL"/>
+                                        <ComboBoxItem Content="HKD"/>
+                                        <ComboBoxItem Content="HUF"/>
+                                        <ComboBoxItem Content="JMD"/>
+                                        <ComboBoxItem Content="JPY"/>
+                                        <ComboBoxItem Content="JOD"/>
+                                        <ComboBoxItem Content="KZT"/>
+                                        <ComboBoxItem Content="KES"/>
+                                        <ComboBoxItem Content="KPW"/>
+                                        <ComboBoxItem Content="KRW"/>
+                                        <ComboBoxItem Content="KWD"/>
+                                        <ComboBoxItem Content="KGS"/>
+                                        <ComboBoxItem Content="LAK"/>
+                                        <ComboBoxItem Content="LBP"/>
+                                        <ComboBoxItem Content="LSL"/>
+                                        <ComboBoxItem Content="LRD"/>
+                                        <ComboBoxItem Content="LYD"/>
+                                        <ComboBoxItem Content="MOP"/>
+                                        <ComboBoxItem Content="MGA"/>
+                                        <ComboBoxItem Content="MWK"/>
+                                        <ComboBoxItem Content="MYR"/>
+                                        <ComboBoxItem Content="MVR"/>
+                                        <ComboBoxItem Content="MRU"/>
+                                        <ComboBoxItem Content="MUR"/>
+                                        <ComboBoxItem Content="XUA"/>
+                                        <ComboBoxItem Content="MXN"/>
+                                        <ComboBoxItem Content="MXV"/>
+                                        <ComboBoxItem Content="MDL"/>
+                                        <ComboBoxItem Content="MNT"/>
+                                        <ComboBoxItem Content="MZN"/>
+                                        <ComboBoxItem Content="MMK"/>
+                                        <ComboBoxItem Content="NAD"/>
+                                        <ComboBoxItem Content="ZAR"/>
+                                        <ComboBoxItem Content="NPR"/>
+                                        <ComboBoxItem Content="NZD"/>
+                                        <ComboBoxItem Content="NOK"/>
+                                        <ComboBoxItem Content="NIO"/>
+                                        <ComboBoxItem Content="NGN"/>
+                                        <ComboBoxItem Content="OMR"/>
+                                        <ComboBoxItem Content="PKR"/>
+                                        <ComboBoxItem Content="PAB"/>
+                                        <ComboBoxItem Content="PGK"/>
+                                        <ComboBoxItem Content="PYG"/>
+                                        <ComboBoxItem Content="PEN"/>
+                                        <ComboBoxItem Content="PHP"/>
+                                        <ComboBoxItem Content="PLN"/>
+                                        <ComboBoxItem Content="QAR"/>
+                                        <ComboBoxItem Content="MKD"/>
+                                        <ComboBoxItem Content="RON"/>
+                                        <ComboBoxItem Content="RUB"/>
+                                        <ComboBoxItem Content="RWF"/>
+                                        <ComboBoxItem Content="WST"/>
+                                        <ComboBoxItem Content="STN"/>
+                                        <ComboBoxItem Content="SAR"/>
+                                        <ComboBoxItem Content="SHP"/>
+                                        <ComboBoxItem Content="RSD"/>
+                                        <ComboBoxItem Content="SCR"/>
+                                        <ComboBoxItem Content="SBD"/>
+                                        <ComboBoxItem Content="SOS"/>
+                                        <ComboBoxItem Content="SSP"/>
+                                        <ComboBoxItem Content="LKR"/>
+                                        <ComboBoxItem Content="SDG"/>
+                                        <ComboBoxItem Content="SRD"/>
+                                        <ComboBoxItem Content="SZL"/>
+                                        <ComboBoxItem Content="SEK"/>
+                                        <ComboBoxItem Content="CHE"/>
+                                        <ComboBoxItem Content="CHF"/>
+                                        <ComboBoxItem Content="CHW"/>
+                                        <ComboBoxItem Content="SYP"/>
+                                        <ComboBoxItem Content="SLE"/>
+                                        <ComboBoxItem Content="SGD"/>
+                                        <ComboBoxItem Content="XSU"/>
+                                        <ComboBoxItem Content="TJS"/>
+                                        <ComboBoxItem Content="TZS"/>
+                                        <ComboBoxItem Content="TWD"/>
+                                        <ComboBoxItem Content="THB"/>
+                                        <ComboBoxItem Content="XOF"/>
+                                        <ComboBoxItem Content="TOP"/>
+                                        <ComboBoxItem Content="TTD"/>
+                                        <ComboBoxItem Content="TND"/>
+                                        <ComboBoxItem Content="TRY"/>
+                                        <ComboBoxItem Content="TMT"/>
+                                        <ComboBoxItem Content="USD"/>
+                                        <ComboBoxItem Content="UGX"/>
+                                        <ComboBoxItem Content="UAH"/>
+                                        <ComboBoxItem Content="AED"/>
+                                        <ComboBoxItem Content="USN"/>
+                                        <ComboBoxItem Content="UYI"/>
+                                        <ComboBoxItem Content="UYU"/>
+                                        <ComboBoxItem Content="UZS"/>
+                                        <ComboBoxItem Content="VUV"/>
+                                        <ComboBoxItem Content="VEF"/>
+                                        <ComboBoxItem Content="VED"/>
+                                        <ComboBoxItem Content="VND"/>
+                                        <ComboBoxItem Content="MAD"/>
+                                        <ComboBoxItem Content="YER"/>
+                                        <ComboBoxItem Content="ZMW"/>
+                                        <ComboBoxItem Content="ISK"/>
+                                        <ComboBoxItem Content="IDR"/>
+                                        <ComboBoxItem Content="INR"/>
+                                        <ComboBoxItem Content="XDR"/>
+                                        <ComboBoxItem Content="IRR"/>
+                                        <ComboBoxItem Content="IQD"/>
+                                        <ComboBoxItem Content="ILS"/>
+                                        <ComboBoxItem Content="ZWL"/>
+                                        <ComboBoxItem Content="AFN"/>
+                                    </ComboBox>
+                                    <Button Content="Reset Currency Values to Default" Width="290" Height="30" Margin="16,4,0,0"
+                                        Style="{StaticResource InlineActionButtonStyle}" Click="ResetCurrency_Click"/>
+                                </WrapPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="VNotching" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <RadioButton Content="On" GroupName="VNotching"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,24,0"/>
+                                        <RadioButton Content="Off" GroupName="VNotching" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Tolerance per V-Notch(mm):" Style="{StaticResource FieldCaptionStyle}"
+                                            VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBox Text="0" Width="110" Height="26" TextAlignment="Center"
+                                            Style="{StaticResource SettingsTextBoxStyle}"/>
+                                        <Button Style="{StaticResource InfoIconButtonStyle}" Margin="10,0,0,0" Click="InfoIcon_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Angle Extrusion" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Min Angle Extrusion Length(mm)" Style="{StaticResource FieldCaptionStyle}"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox Text="0" Width="110" Height="26" TextAlignment="Center"
+                                        Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    <Button Style="{StaticResource InfoIconButtonStyle}" Margin="10,0,0,0" Click="InfoIcon_Click"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Wastage" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Panel/Board Wastage Percentage" Style="{StaticResource FieldCaptionStyle}"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox Text="5" Width="110" Height="26" TextAlignment="Center"
+                                        Style="{StaticResource SettingsTextBoxStyle}"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Castor Bolt Holes" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Project Bolt Holes to Case Panel" Style="{StaticResource FieldCaptionStyle}"
+                                        VerticalAlignment="Center" Margin="0,0,20,0"/>
+                                    <RadioButton Content="On" GroupName="CastorBoltHoles" IsChecked="True"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,24,0"/>
+                                    <RadioButton Content="Off" GroupName="CastorBoltHoles"
+                                        Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Drill Hole Activation" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="140"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Braces" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                        <RadioButton Grid.Column="1" Content="On" GroupName="Braces" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,24,0"/>
+                                        <RadioButton Grid.Column="2" Content="Off" GroupName="Braces"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="140"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Corners" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                        <RadioButton Grid.Column="1" Content="On" GroupName="Corners" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,24,0"/>
+                                        <RadioButton Grid.Column="2" Content="Off" GroupName="Corners"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="140"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Corner Wheels" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                        <RadioButton Grid.Column="1" Content="On" GroupName="CornerWheels" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,24,0"/>
+                                        <RadioButton Grid.Column="2" Content="Off" GroupName="CornerWheels"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Drawing Settings" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Username:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox Width="180" Height="28" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Default Hardware Placement" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <RadioButton Content="From Center" GroupName="HardwarePlacement"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,0,10"
+                                        Checked="HardwarePlacementRadio_Checked"/>
+                                    <RadioButton Content="From Boundary" GroupName="HardwarePlacement"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,0,10"
+                                        Checked="HardwarePlacementRadio_Checked"/>
+                                    <RadioButton x:Name="FromCutOutRadio" Content="From Cut Out (If Applicable)" GroupName="HardwarePlacement"
+                                        IsChecked="True" Style="{StaticResource SettingsRadioButtonStyle}"
+                                        Checked="HardwarePlacementRadio_Checked"/>
+                                    <StackPanel x:Name="CutOutSubOptions" Margin="30,10,0,0">
+                                        <CheckBox Content="From Boundary (If Not Applicable)" IsChecked="True"
+                                            Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,10"/>
+                                        <CheckBox Content="From Center (If Not Applicable)"
+                                            Style="{StaticResource SettingsCheckBoxStyle}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Internal Offset Settings" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="180"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Panel Rebates:" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBox Grid.Column="1" Text="0" Width="150" Height="26" TextAlignment="Center"
+                                            IsReadOnly="True" Background="#F0F0F0" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="180"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Extrusion and Hardware:" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBox Grid.Column="1" Text="0.5" Width="150" Height="26" TextAlignment="Center"
+                                            Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Measurement" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Decimal Precision of Measurement:" Style="{StaticResource FieldCaptionStyle}"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox Width="110" Height="26" Style="{StaticResource DialogComboBoxStyle}"
+                                        SelectedIndex="0" HorizontalContentAlignment="Center">
+                                        <ComboBoxItem Content="1.1"/>
+                                        <ComboBoxItem Content="1.11"/>
+                                        <ComboBoxItem Content="1"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Hardware Position Values" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="145"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Horizontal Dimension 1:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="20" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="145"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Horizontal Dimension 2:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="50" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="145"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Horizontal Dimension 3:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="100" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="145"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Horizontal Dimension 4:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="200" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="135"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Vertical Dimension 1:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="20" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="135"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Vertical Dimension 2:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="50" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="135"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Vertical Dimension 3:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="100" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="135"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Vertical Dimension 4:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="200" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="Rack Strip Settings" Style="{StaticResource SettingsGroupBoxStyle}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                                        <TextBlock Text="Hole Diameter:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBox Text="8" Width="100" Height="26" TextAlignment="Center" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                        <TextBlock Text="mm" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="1U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="2U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 2" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="3U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 3" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="4U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 4" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="5U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="6U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 6" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="7U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 2, 6, 7" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="8U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 2, 7, 8" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="9U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 2, 8, 9" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="10U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 2, 9, 10" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="11U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 7, 11" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="12U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 8, 12" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="13U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 9, 13" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="14U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 10, 14" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="15U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 11, 15" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="16U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 12, 16" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="17U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 13, 17" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="18U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 14, 18" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="19U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 15, 19" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="20U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 16, 20" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="21U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 17, 21" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="22U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 18, 22" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="23U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 19, 23" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="24U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 20, 24" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="25U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 21, 25" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="26U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 22, 26" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="27U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 23, 27" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="28U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 24, 28" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="29U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 25, 29" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="30U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 26, 30" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="31U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 27, 31" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="32U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 28, 32" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="33U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 29, 33" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="34U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 30, 34" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="35U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 31, 35" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="36U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 32, 36" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="37U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 33, 37" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="38U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 34, 38" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="39U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 35, 39" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="40U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 36, 40" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="41U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 37, 41" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="42U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 38, 42" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="43U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 39, 43" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="44U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 40, 44" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                            <Grid Margin="0,0,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="45U:" Style="{StaticResource FieldCaptionStyle}" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="1" Text="1, 5, 41, 45" Height="26" Style="{StaticResource SettingsTextBoxStyle}"/></Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Button Content="Reset Rack Strip Values to Default" Width="280" Height="30" HorizontalAlignment="Right" Margin="0,16,0,0"
+                                        Style="{StaticResource InlineActionButtonStyle}" Click="ResetRackStrip_Click"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Quotation Settings">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <GroupBox Header="Pricing Settings" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,18">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Labour Unit Cost(GBP/Hour):" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBox Grid.Column="1" Text="60" Width="105" Height="28" TextAlignment="Center"
+                                            Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,18">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Design Rate(GBP/Hour):" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBox Grid.Column="1" Text="40" Width="105" Height="28" TextAlignment="Center"
+                                            Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,18">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Decimal Precision of Price:" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <ComboBox Grid.Column="1" Width="105" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="0"
+                                            HorizontalContentAlignment="Center">
+                                            <ComboBoxItem Content="0"/>
+                                            <ComboBoxItem Content="1"/>
+                                            <ComboBoxItem Content="2"/>
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Markup Percentage:" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <TextBox Grid.Column="1" Text="10%" Width="105" Height="28" TextAlignment="Center"
+                                            Style="{StaticResource SettingsTextBoxStyle}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="Template Settings" Style="{StaticResource SettingsGroupBoxStyle}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Template File" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Grid Grid.Column="1">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Text="Quotation Temp A4.xltx" Height="28" IsReadOnly="True" MinWidth="60"
+                                                Background="#F0F0F0" Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <Button Grid.Column="1" Width="28" Height="28" Margin="8,0,0,0" Style="{StaticResource BrowseIconButtonStyle}"
+                                                Click="BrowseTemplate_Click"/>
+                                        </Grid>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,24">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Reset to Default Template" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Grid.Column="1" Content="Apply" Width="105" Height="28"
+                                            Style="{StaticResource InlineActionButtonStyle}" Click="ResetTemplate_Click"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="214"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Edit" Style="{StaticResource FieldCaptionStyle}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button Grid.Column="1" Content="Open" Width="105" Height="28"
+                                            Style="{StaticResource InlineActionButtonStyle}" Click="OpenTemplate_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Visibility">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <GroupBox Header="Visibility of Hardware in Internal Design"
+                                Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="30"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <CheckBox Content="Corner" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Brace" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Handle" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Dish" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Feet" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Latch" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <CheckBox Content="Hinge and Lid Stay" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Badge" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Fixing" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Symbol" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Castor and Wheel" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Extrusions" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </GroupBox>
+                            <GroupBox Header="Visibility of Library" Style="{StaticResource SettingsGroupBoxStyle}">
+                                <Border BorderBrush="#BBBBBB" BorderThickness="1" Background="White"
+                                    Width="329" Height="282" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <StackPanel Margin="8,6,8,6">
+                                        <CheckBox Content="Standard Library" IsChecked="True" Style="{StaticResource SettingsCheckBoxStyle}"/>
+                                    </StackPanel>
+                                </Border>
+                            </GroupBox>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Outputs">
+                        <StackPanel Margin="20" TextElement.FontFamily="Segoe UI">
+                            <StackPanel HorizontalAlignment="Center">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="141"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Cut Out" Style="{StaticResource FieldCaptionStyle}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox Grid.Column="1" Width="140" Height="26" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="0">
+                                    <ComboBoxItem Content="Cut Out" Visibility="Collapsed"/>
+                                    <ComboBoxItem Content="Rebate"/>
+                                    <ComboBoxItem Content="Hole"/>
+                                    <ComboBoxItem Content="Outline"/>
+                                </ComboBox>
+                                <ComboBox Grid.Column="3" Width="141" Height="26" Style="{StaticResource ColorComboBoxStyle}"
+                                    ItemContainerStyle="{StaticResource ColorItemContainerStyle}" SelectedIndex="3">
+                                    <ComboBoxItem Content="Aqua" Tag="Cyan"/>
+                                    <ComboBoxItem Content="Blue" Tag="Blue"/>
+                                    <ComboBoxItem Content="Gray" Tag="Gray"/>
+                                    <ComboBoxItem Content="Green" Tag="Green"/>
+                                    <ComboBoxItem Content="Magenta" Tag="Magenta"/>
+                                    <ComboBoxItem Content="Orange" Tag="Orange"/>
+                                    <ComboBoxItem Content="Purple" Tag="Purple"/>
+                                    <ComboBoxItem Content="Red" Tag="Red"/>
+                                    <ComboBoxItem Content="White" Tag="White"/>
+                                    <ComboBoxItem Content="Yellow" Tag="Yellow"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="141"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Rebate" Style="{StaticResource FieldCaptionStyle}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox Grid.Column="1" Width="140" Height="26" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="1">
+                                    <ComboBoxItem Content="Cut Out"/>
+                                    <ComboBoxItem Content="Rebate" Visibility="Collapsed"/>
+                                    <ComboBoxItem Content="Hole"/>
+                                    <ComboBoxItem Content="Outline"/>
+                                </ComboBox>
+                                <ComboBox Grid.Column="3" Width="141" Height="26" Style="{StaticResource ColorComboBoxStyle}"
+                                    ItemContainerStyle="{StaticResource ColorItemContainerStyle}" SelectedIndex="7">
+                                    <ComboBoxItem Content="Aqua" Tag="Cyan"/>
+                                    <ComboBoxItem Content="Blue" Tag="Blue"/>
+                                    <ComboBoxItem Content="Gray" Tag="Gray"/>
+                                    <ComboBoxItem Content="Green" Tag="Green"/>
+                                    <ComboBoxItem Content="Magenta" Tag="Magenta"/>
+                                    <ComboBoxItem Content="Orange" Tag="Orange"/>
+                                    <ComboBoxItem Content="Purple" Tag="Purple"/>
+                                    <ComboBoxItem Content="Red" Tag="Red"/>
+                                    <ComboBoxItem Content="White" Tag="White"/>
+                                    <ComboBoxItem Content="Yellow" Tag="Yellow"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="141"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Hole" Style="{StaticResource FieldCaptionStyle}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox Grid.Column="1" Width="140" Height="26" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="2">
+                                    <ComboBoxItem Content="Cut Out"/>
+                                    <ComboBoxItem Content="Rebate"/>
+                                    <ComboBoxItem Content="Hole" Visibility="Collapsed"/>
+                                    <ComboBoxItem Content="Outline"/>
+                                </ComboBox>
+                                <ComboBox Grid.Column="3" Width="141" Height="26" Style="{StaticResource ColorComboBoxStyle}"
+                                    ItemContainerStyle="{StaticResource ColorItemContainerStyle}" SelectedIndex="0">
+                                    <ComboBoxItem Content="Aqua" Tag="Cyan"/>
+                                    <ComboBoxItem Content="Blue" Tag="Blue"/>
+                                    <ComboBoxItem Content="Gray" Tag="Gray"/>
+                                    <ComboBoxItem Content="Green" Tag="Green"/>
+                                    <ComboBoxItem Content="Magenta" Tag="Magenta"/>
+                                    <ComboBoxItem Content="Orange" Tag="Orange"/>
+                                    <ComboBoxItem Content="Purple" Tag="Purple"/>
+                                    <ComboBoxItem Content="Red" Tag="Red"/>
+                                    <ComboBoxItem Content="White" Tag="White"/>
+                                    <ComboBoxItem Content="Yellow" Tag="Yellow"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,0,0,20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="141"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Outline" Style="{StaticResource FieldCaptionStyle}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ComboBox Grid.Column="1" Width="140" Height="26" Style="{StaticResource DialogComboBoxStyle}" SelectedIndex="3">
+                                    <ComboBoxItem Content="Cut Out"/>
+                                    <ComboBoxItem Content="Rebate"/>
+                                    <ComboBoxItem Content="Hole"/>
+                                    <ComboBoxItem Content="Outline" Visibility="Collapsed"/>
+                                </ComboBox>
+                                <ComboBox Grid.Column="3" Width="141" Height="26" Style="{StaticResource ColorComboBoxStyle}"
+                                    ItemContainerStyle="{StaticResource ColorItemContainerStyle}" SelectedIndex="8">
+                                    <ComboBoxItem Content="Aqua" Tag="Cyan"/>
+                                    <ComboBoxItem Content="Blue" Tag="Blue"/>
+                                    <ComboBoxItem Content="Gray" Tag="Gray"/>
+                                    <ComboBoxItem Content="Green" Tag="Green"/>
+                                    <ComboBoxItem Content="Magenta" Tag="Magenta"/>
+                                    <ComboBoxItem Content="Orange" Tag="Orange"/>
+                                    <ComboBoxItem Content="Purple" Tag="Purple"/>
+                                    <ComboBoxItem Content="Red" Tag="Red"/>
+                                    <ComboBoxItem Content="White" Tag="White"/>
+                                    <ComboBoxItem Content="Yellow" Tag="Yellow"/>
+                                </ComboBox>
+                            </Grid>
+
+                            <Button Content="Reset Names" Width="140" Height="28" HorizontalAlignment="Left"
+                                Margin="150,0,0,20" Style="{StaticResource InlineActionButtonStyle}" Click="ResetNames_Click"/>
+                            </StackPanel>
+
+                            <GroupBox Header="Nesting Settings" Style="{StaticResource SettingsGroupBoxStyle}" Margin="0,0,0,14">
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Gap" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Panel:" Style="{StaticResource FieldCaptionStyle}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBox Grid.Column="1" Text="5" Width="100" Height="26" TextAlignment="Center"
+                                                Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}"
+                                                VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Border:" Style="{StaticResource FieldCaptionStyle}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBox Grid.Column="1" Text="5" Width="100" Height="26" TextAlignment="Center"
+                                                Style="{StaticResource SettingsTextBoxStyle}"/>
+                                            <TextBlock Grid.Column="2" Text="mm" Style="{StaticResource FieldCaptionStyle}"
+                                                VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Sheet Orientation" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                        <RadioButton Content="Landscape" GroupName="SheetOrientation" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,0,10"/>
+                                        <RadioButton Content="Portrait" GroupName="SheetOrientation"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Starting Point" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                        <RadioButton Content="Left to Right" GroupName="StartingPoint" IsChecked="True"
+                                            Style="{StaticResource SettingsRadioButtonStyle}" Margin="0,0,0,10"/>
+                                        <RadioButton Content="Bottom to Top" GroupName="StartingPoint"
+                                            Style="{StaticResource SettingsRadioButtonStyle}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="DXF Settings" Style="{StaticResource SettingsGroupBoxStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="A-Side Selection" Style="{StaticResource FieldCaptionStyle}" Margin="0,0,0,10"/>
+                                    <RadioButton Content="Internal" GroupName="ASide"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="18,0,0,10"/>
+                                    <RadioButton Content="External" IsChecked="True" GroupName="ASide"
+                                        Style="{StaticResource SettingsRadioButtonStyle}" Margin="18,0,0,16"/>
+                                    <Button Style="{StaticResource InfoIconButtonStyle}" HorizontalAlignment="Left"
+                                        Click="InfoIcon_Click"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                    <Button Content="Import..." Style="{StaticResource SecondaryButtonStyle}" Width="94" Height="32" Click="Import_Click"/>
+                    <Button Content="Export..." Style="{StaticResource SecondaryButtonStyle}" Width="94" Height="32" Margin="8,0,0,0" Click="Export_Click"/>
+                    <Button Content="OK" Style="{StaticResource CancelButtonStyle}" Width="94" Height="32" Margin="8,0,0,0" Click="Ok_Click"/>
+                    <Button Content="Cancel" Style="{StaticResource CancelButtonStyle}" Width="94" Height="32" Margin="8,0,0,0" Click="Cancel_Click"/>
+                    <Button Content="Apply" Style="{StaticResource CancelButtonStyle}" Width="94" Height="32" Margin="8,0,0,0" Click="Apply_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

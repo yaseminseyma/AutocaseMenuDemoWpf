@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- UseWindowsForms pulls in ColorDialog for the Material Color picker, but with ImplicitUsings
+         enabled the SDK also auto-adds a global "using System.Windows.Forms;" which collides with WPF's
+         own Color/Brush/Button/Panel/Application types across the whole project. Drop just that implicit
+         using; code that needs WinForms types still reaches them via a fully-qualified name. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\*.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\Panels\*.jpg" />
+    <Resource Include="Assets\Extrusions\*.jpg" />
+    <Resource Include="Assets\Hardware\*.jpg" Exclude="Assets\Hardware\*%25*.jpg" />
+    <Resource Include="Assets\Foams\*.jpg" />
+    <Resource Include="Assets\RackStrips\*.jpg" />
+    <Resource Include="Assets\DrawerSlides\*.jpg" />
+  </ItemGroup>
+
+</Project>

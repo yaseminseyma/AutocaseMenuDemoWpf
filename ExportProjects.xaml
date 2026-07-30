@@ -1,0 +1,142 @@
+<Window x:Class="AutocaseMenuDemoWpf.ExportProjects"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutocaseMenuDemoWpf"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        mc:Ignorable="d"
+        Title="Export Projects"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        Background="Transparent"
+        Width="660" Height="658"
+        MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="./Assets/Fonts/#Segoe UI Variable Static Display">
+    <!-- All pixel values in this file are WPF logical units (96 DPI); this machine runs at 125% display
+         scaling, so a properly Per-Monitor-V2-aware window renders 1.25x larger in physical screen pixels
+         than these numbers. Chrome (title bar, borders, fonts, buttons, textboxes) copied verbatim from
+         NewProject.xaml/ImportProjects.xaml per the standing requirement that every dialog shares
+         identical chrome. Content areas are pinned to plain "Segoe UI" (not the embedded display font
+         set at the Window level) since the embedded font renders noticeably wider/bolder than the
+         reference's actual font, a recurring fix already applied in Settings.xaml/ImportProjects.xaml. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- identical to NewProject's DarkCloseButtonStyle -->
+        <Style x:Key="DarkCloseButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path x:Name="XPath" Data="M3,3 L16,16 M16,3 L3,16" Stroke="White" StrokeThickness="1.6"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="XPath" Property="Stroke" Value="#FF6B6B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to NewProject's DialogTextBoxStyle -->
+        <Style x:Key="DialogTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- identical to NewProject's CancelButtonStyle; reused for Export -->
+        <Style x:Key="CancelButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Image x:Name="Bg" Source="Assets/button.png" Stretch="Fill"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Source" Value="Assets/buttonhover.png"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#E8E8E6" BorderThickness="2" CornerRadius="8">
+        <Grid Background="#E8E8E6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2B2F37" CornerRadius="8,8,0,0" Height="48"
+                MouseLeftButtonDown="Root_MouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="Export Projects" Foreground="White" FontFamily="Segoe UI" FontSize="16" FontWeight="Normal"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="19,0,0,0"/>
+                    <Button Style="{StaticResource DarkCloseButtonStyle}" Width="22" Height="22"
+                        AutomationProperties.Name="Close"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" Click="CloseButton_Click"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" x:Name="ContentHost" MaxWidth="900" MaxHeight="900" Margin="26,8,26,20"
+                TextElement.FontFamily="Segoe UI">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2.2*" MinWidth="260"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="1*" MinWidth="170" MaxWidth="260"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- mock checkbox tree (a real TreeView's default chrome/selection styling fights this
+                     static "one root node, pre-selected" look more than it helps, so this is a plain
+                     Border+StackPanel mockup matching the reference's expand-glyph + checkbox + selected
+                     blue-highlight row) -->
+                <Border Grid.Column="0" Background="White" BorderBrush="#5A5A5A" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" Margin="6,6,0,0" VerticalAlignment="Top">
+                        <Path Data="M0,0 L4,3.5 L0,7" Stroke="#666666" StrokeThickness="1.2"
+                            VerticalAlignment="Center" Margin="2,0,4,0"/>
+                        <CheckBox VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Border Background="#0078D7">
+                            <TextBlock Text="Projects" Foreground="White" FontSize="13.5" Padding="2,0"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="0,0,0,4">
+                    <TextBlock Text="Exported File Name" FontSize="15" Foreground="#1C1F24" Margin="0,0,0,8"/>
+                    <TextBox x:Name="ExportedFileNameTextBox" Style="{StaticResource DialogTextBoxStyle}"
+                        Width="154" Height="24" HorizontalAlignment="Left" Margin="0,0,0,40"/>
+                    <Button Content="Export" Style="{StaticResource CancelButtonStyle}"
+                        Width="150" Height="32" HorizontalAlignment="Left" Click="Export_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
